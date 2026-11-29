@@ -29,7 +29,7 @@
   .game-desktop { transition: none; }
 }
 
-/* 의자 춤: 누르고 있는 동안 춘다. 부장님이 고개를 들면 위에 경고가 뜬다. */
+/* 춤: 누르고 있는 동안 춘다. 부장님이 고개를 들면 위에 경고가 뜬다. */
 .office-viewport footer { flex-wrap: wrap; }
 .dance-button { background: #f59e0b; color: #1c1917; touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .dance-button[aria-pressed="true"] { background: #fbbf24; box-shadow: 0 0 0 3px #fde68a80; animation: dance-wiggle .35s ease-in-out infinite alternate; }

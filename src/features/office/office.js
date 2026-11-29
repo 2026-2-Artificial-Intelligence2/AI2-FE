@@ -98,7 +98,7 @@ function init() {
   return { ...furniture, dispose() { furniture.dispose(); unfinishWalls(); unfinishFloor(); } };
 }
 
-// 의자 춤: 앉은 채로 몸통을 흔들고 두 팔을 번갈아 머리 위로 흔든다(초당 약 1.6박). 의자째 좌우로 살짝 돈다.
+// 춤: 앉은 채로 몸통을 흔들고 두 팔을 번갈아 머리 위로 흔든다(초당 약 1.6박). 의자째 좌우로 살짝 돈다.
 const DANCE_BEAT = 1.6 * Math.PI * 2;
 const danceTarget = new THREE.Vector3(), danceElbow = new THREE.Vector3(), danceUp = new THREE.Vector3();
 function danceArms(person, time) {
@@ -162,7 +162,7 @@ function poseWorker(person, name, time, dt, dancing = false) {
   }
 }
 
-// 자리에 앉은 부장님이 고개를 든다(의자 춤 시선): 예고(warn)에 살짝, 볼 때(look) 크게 들고 좌우로 훑는다.
+// 자리에 앉은 부장님이 고개를 든다(춤 시선): 예고(warn)에 살짝, 볼 때(look) 크게 들고 좌우로 훑는다.
 let bossGlanceAmount = 0;
 function poseBossHead(glance, time, dt) {
   const head = boss.bone('head');
@@ -253,7 +253,7 @@ function draw(now) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
-  // 의자 춤을 추는 동료의 자리.
+  // 춤을 추는 동료의 자리.
   const dancingSeats = new Set((packet.colleagues ?? []).filter(c => c.dancing && c.seat)
     .map(c => seats.findIndex(([x, z]) => x === c.seat.x && z === c.seat.z)).filter(i => i >= 0));
   // 내가 추는 중이면 1인칭 시점이 박자에 맞춰 흔들린다.

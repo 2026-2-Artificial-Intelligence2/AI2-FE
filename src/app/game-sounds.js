@@ -83,7 +83,7 @@ export function createSoundCues() {
             bossMood(cue[0], { to: BOSS_DESK, listener: message.step.listener });
           }
           if (popup) (popup.kind === 'rumor' ? sfx.rumor : sfx.news)();
-          // 의자 춤: 추는 중에 부장님이 곧 고개를 들면 의자 삐걱 소리로 1초 먼저 알린다.
+          // 춤: 추는 중에 부장님이 곧 고개를 들면 의자 삐걱 소리로 1초 먼저 알린다.
           const nextGlance = message.boss?.glance;
           if (glance !== 'warn' && nextGlance === 'warn' && message.dance?.dancing) sfx.bossGlance();
           glance = nextGlance;

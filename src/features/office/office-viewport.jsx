@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { KeyHint } from '../../shared/ui/shortcuts.jsx';
 
-/** 의자 춤 안내: 춘 초(채우면 면제권 한 장), 모은 면제권, 부장님이 고개를 드는지. */
+/** 춤 안내: 춘 초(채우면 면제권 한 장), 모은 면제권, 부장님이 고개를 드는지. */
 function DanceHud({ dance, glance, onDance }) {
   if (!dance) return null;
   const { dancing, progress, needed, waivers, maxWaivers, fineWon } = dance;
@@ -26,7 +26,7 @@ function DanceHud({ dance, glance, onDance }) {
       <button type="button" aria-pressed={dancing} className="dance-button rounded-full px-3 py-1.5 text-sm font-bold select-none"
         onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={() => onDance(false)}
         onContextMenu={event => event.preventDefault()}>
-        💃 의자 춤 <span className="touch-hidden text-xs font-normal opacity-80">Space 꾹</span><span className="touch-only text-xs font-normal opacity-80">꾹 누르기</span>
+        💃 춤 <span className="touch-hidden text-xs font-normal opacity-80">Space 꾹</span><span className="touch-only text-xs font-normal opacity-80">꾹 누르기</span>
       </button>
     </div>
   </>;

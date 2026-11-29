@@ -181,7 +181,7 @@ export function App() {
 
   useShortcuts(connected && (computer || outsideRound), {
     Tab: computer && (desktopInteractive || looking) ? switchView : undefined,
-    // Q: 주변 보기를 켜고 끈다. 둘러보는 중에는 스페이스바를 누르고 있는 동안 의자 춤(아래 useEffect).
+    // Q: 주변 보기를 켜고 끈다. 둘러보는 중에는 스페이스바를 누르고 있는 동안 춤(아래 useEffect).
     KeyQ: seated && officeReady ? lookAround : undefined,
     KeyM: !solo && ((seated && desktopInteractive) || canOpenMessengerPopup) ? openMessenger : undefined,
     KeyN: computer && desktopInteractive ? toggleInbox : undefined,
@@ -192,7 +192,7 @@ export function App() {
     if (inbox && computer && connected) send('NEWS HISTORY');
   }, [inbox, computer, connected, send]);
 
-  // 의자 춤: 둘러보는 동안 스페이스바를 누르고 있으면 춘다. 떼거나, 창을 벗어나거나, 둘러보기를 끝내면 멈춘다.
+  // 춤: 둘러보는 동안 스페이스바를 누르고 있으면 춘다. 떼거나, 창을 벗어나거나, 둘러보기를 끝내면 멈춘다.
   const dancingRef = useRef(false);
   const sendRef = useRef(send);
   sendRef.current = send;
