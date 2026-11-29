@@ -146,7 +146,7 @@ function TradeLog({ trades, you, name, people, focus }) {
           <td>{clock(trade.second)}</td><td>{playerLabel(trade.player, you)}</td><td>{name(trade.symbol)}</td>
           <td className={'font-semibold ' + movement(trade.side.endsWith('매수') ? 1 : -1)}>{trade.side}</td>
           <td>{number(trade.quantity)}주</td><td>{won(trade.amountWon)}</td>
-          <td className="text-ui-secondary">{trade.feeWon ? won(trade.feeWon) : '–'}</td>
+          <td className="text-ui-secondary">{trade.feeWon ? won(trade.feeWon) : trade.feeWon === 0 ? '면제' : '–'}</td>
           <td className={'whitespace-nowrap tabular-nums font-semibold ' + movement(trade.returnPercent ?? 0)}>
             {trade.returnPercent == null ? '—' : signed(trade.returnPercent, v => v.toFixed(1) + '%')}
             {trade.returnPercent != null && <span className="ml-1 text-[11px] font-normal text-ui-caption">{trade.side.endsWith('매수') ? '퇴근 기준' : '실현'}</span>}

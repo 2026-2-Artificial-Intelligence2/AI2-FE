@@ -24,6 +24,7 @@ export function createSoundCues() {
   let playing = false;   // 이번 접속에서 시세를 받았는가(퇴근 소리는 실제로 판을 하다 끝났을 때만)
   let nextMoodCue = 0;   // 다음 부장님 기분 소리를 낼 수 있는 때(performance.now)
   let seatedSince = null;   // 부장님이 자리에 앉아 멈춘 때
+  let glance;        // 부장님 시선(none·warn·look)
 
   return {
     reset() {
@@ -82,6 +83,10 @@ export function createSoundCues() {
             bossMood(cue[0], { to: BOSS_DESK, listener: message.step.listener });
           }
           if (popup) (popup.kind === 'rumor' ? sfx.rumor : sfx.news)();
+          // 의자 춤: 추는 중에 부장님이 곧 고개를 들면 의자 삐걱 소리로 1초 먼저 알린다.
+          const nextGlance = message.boss?.glance;
+          if (glance !== 'warn' && nextGlance === 'warn' && message.dance?.dancing) sfx.bossGlance();
+          glance = nextGlance;
           break;
         }
         case 'result':
