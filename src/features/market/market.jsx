@@ -69,6 +69,7 @@ function Account({ game, name, active, send, onSelect, current }) {
   const { portfolio } = game.market;
   const positions = Object.entries(portfolio.positions);
   const openProfit = positions.reduce((sum, [, position]) => sum + position.profitWon, 0);
+  const feesPaid = game.trades.reduce((sum, trade) => sum + (trade.feeWon ?? 0), 0);
   const tabNames = ['보유 종목', '미체결 주문', '체결 내역'];
   useShortcuts(active && game.connected, {
     Digit1: () => setTab(tabNames[0]),
@@ -87,7 +88,7 @@ function Account({ game, name, active, send, onSelect, current }) {
     rows = game.orders.map(order => [stockLink(order.symbol), order.side, won(order.limitWon), order.quantity + '주',
       <button className="control" disabled={!active || !game.connected} onClick={() => send('CANCEL ' + order.id)}>취소</button>]);
   } else {
-    headings = ['시각', '종목', '구분', '수량', '체결 금액', '주당 평균', '손익'];
+    headings = ['시각', '종목', '구분', '수량', '체결 금액', '거래 비용', '주당 평균', '손익'];
     symbols = [...game.trades].reverse().map(trade => trade.symbol);
     rows = [...game.trades].reverse().map(trade => {
       const buying = trade.side.endsWith('매수');
@@ -95,7 +96,8 @@ function Account({ game, name, active, send, onSelect, current }) {
         clock(trade.second), stockLink(trade.symbol),
         // 매수는 빨강, 매도는 파랑(국내 증권사 관례).
         <span className={'font-semibold ' + movement(buying ? 1 : -1)}>{trade.side}</span>,
-        trade.quantity + '주', won(trade.amountWon), won(Math.round(trade.amountWon / trade.quantity)),
+        trade.quantity + '주', won(trade.amountWon), <span className="text-ui-secondary">{trade.feeWon ? won(trade.feeWon) : '–'}</span>,
+        won(Math.round(trade.amountWon / trade.quantity)),
         <TradeProfit trade={trade} buying={buying} price={game.market.prices?.[trade.symbol]} feeBps={game.feeBps} />,
       ];
     });
@@ -105,7 +107,8 @@ function Account({ game, name, active, send, onSelect, current }) {
       <div className="segments" aria-label="내 계좌">{tabNames.map((label, index) => <button key={label} aria-pressed={tab === label}
         aria-keyshortcuts={String(index + 1)} onClick={() => setTab(label)}>{label} <KeyHint>{index + 1}</KeyHint></button>)}</div>
       <p className="text-sm text-ui-secondary">평가 손익 <b className={movement(openProfit)}>{signed(openProfit, won)}</b>
-        {' · '}확정 손익 <b className={movement(portfolio.realizedWon)}>{signed(portfolio.realizedWon, won)}</b></p>
+        {' · '}확정 손익 <b className={movement(portfolio.realizedWon)}>{signed(portfolio.realizedWon, won)}</b>
+        {tab === tabNames[2] && <>{' · '}낸 거래 비용 <b>{won(feesPaid)}</b></>}</p>
     </div>
     {tab === tabNames[1] && game.actionErrors.CANCEL && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">
       {game.actionErrors.CANCEL.message}
