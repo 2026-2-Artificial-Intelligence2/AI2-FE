@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { number, signed, won, clock } from '../../shared/format.js';
+import { number, signed, won, clock, newsLabel } from '../../shared/format.js';
 import { PriceChart } from './price-chart.jsx';
 import { Order } from './order.jsx';
 import { Community, LatestPost } from './community.jsx';
@@ -137,7 +137,7 @@ function NewsList({ news, name }) {
   if (!news.length) return <p className="mt-3 text-sm text-ui-secondary">{name} 관련 뉴스가 아직 없습니다.</p>;
   return <ul className="mt-2 max-h-80 divide-y divide-ui-border overflow-y-auto">
     {[...news].reverse().map(item => <li key={item.number} className="py-2.5">
-      <p className="text-xs text-ui-caption tabular-nums">{clock(item.second)} · {item.kind === 'rumor' ? '찌라시' : item.kind === 'past' ? '지난 소식' : '속보'}</p>
+      <p className="text-xs text-ui-caption tabular-nums">{clock(item.second)} · {newsLabel(item.kind)}</p>
       <b className="text-sm">{item.headline}</b>
       {item.body && <p className="mt-1 text-sm text-ui-secondary">{item.body}</p>}
     </li>)}
