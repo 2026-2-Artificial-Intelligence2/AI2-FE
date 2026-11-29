@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from './use-game.js';
 import { useTheme } from './use-theme.js';
 import { useVoice } from './use-voice.js';
@@ -181,7 +181,8 @@ export function App() {
 
   useShortcuts(connected && (computer || outsideRound), {
     Tab: computer && (desktopInteractive || looking) ? switchView : undefined,
-    KeyQ: seated && officeReady ? lookAround : undefined,
+    // Q: 주변 보기로 들어간다. 둘러보는 중에는 Q를 누르고 있는 동안 의자 춤(아래 useEffect), 나가기는 Esc·Tab·버튼.
+    KeyQ: seated && officeReady && !looking ? lookAround : undefined,
     KeyM: !solo && ((seated && desktopInteractive) || canOpenMessengerPopup) ? openMessenger : undefined,
     KeyN: computer && desktopInteractive ? toggleInbox : undefined,
     Escape: looking ? returnToMonitor : inbox ? () => setInbox(false) : undefined,
@@ -190,6 +191,42 @@ export function App() {
   useEffect(() => {
     if (inbox && computer && connected) send('NEWS HISTORY');
   }, [inbox, computer, connected, send]);
+
+  // 의자 춤: 둘러보는 동안 Q를 누르고 있으면 춘다. 떼거나, 창을 벗어나거나, 둘러보기를 끝내면 멈춘다.
+  const dancingRef = useRef(false);
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  const setDancing = useCallback(on => {
+    if (dancingRef.current === on) return;
+    dancingRef.current = on;
+    sendRef.current(on ? 'DANCE ON' : 'DANCE OFF');
+  }, []);
+  useEffect(() => {
+    if (!looking) {
+      setDancing(false);
+      return;
+    }
+    const down = event => {
+      if (event.code !== 'KeyQ' || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+          document.querySelector('dialog:modal')) return;
+      event.preventDefault();
+      setDancing(true);
+    };
+    const up = event => { if (event.code === 'KeyQ') setDancing(false); };
+    const stop = () => setDancing(false);
+    const hidden = () => { if (document.hidden) stop(); };
+    document.addEventListener('keydown', down);
+    document.addEventListener('keyup', up);
+    window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      document.removeEventListener('keydown', down);
+      document.removeEventListener('keyup', up);
+      window.removeEventListener('blur', stop);
+      document.removeEventListener('visibilitychange', hidden);
+      stop();
+    };
+  }, [looking, setDancing]);
 
   function lookAround() {
     if (!officeReady) return;
@@ -224,7 +261,7 @@ export function App() {
   return <>
     {officeActive && <OfficeViewport office={office} market={market} players={room.room.players}
       micLevels={connected ? game.micLevels : undefined}
-      looking={looking} focused={!looking} onReady={setOfficeReady} onReturn={returnToMonitor} />}
+      looking={looking} focused={!looking} onReady={setOfficeReady} onReturn={returnToMonitor} onDance={setDancing} />}
     {view === 'MEETING' && <Meeting key={game.meetingStarted + ':' + game.meetingCharacter}
       reason={game.meeting} startedAt={game.meetingStarted} character={game.meetingCharacter} />}
     <main inert={!desktopInteractive} data-monitor={desktopShown}

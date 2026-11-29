@@ -99,7 +99,7 @@ function Account({ game, name, active, send, onSelect, current, news }) {
         clock(trade.second), stockLink(trade.symbol),
         // 매수는 빨강, 매도는 파랑(국내 증권사 관례).
         <span className={'font-semibold ' + movement(buying ? 1 : -1)}>{trade.side}</span>,
-        trade.quantity + '주', won(trade.amountWon), <span className="text-ui-secondary">{trade.feeWon ? won(trade.feeWon) : '–'}</span>,
+        trade.quantity + '주', won(trade.amountWon), <span className="text-ui-secondary">{trade.feeWon ? won(trade.feeWon) : trade.feeWon === 0 ? '면제' : '–'}</span>,
         won(Math.round(trade.amountWon / trade.quantity)),
         <TradeProfit trade={trade} buying={buying} price={game.market.prices?.[trade.symbol]} feeBps={game.feeBps} />,
       ];

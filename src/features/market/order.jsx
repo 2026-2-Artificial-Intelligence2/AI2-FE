@@ -49,7 +49,10 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const [amount, setAmount] = useState('');
   const [leverage, setLeverage] = useState(1);
   const [all, setAll] = useState(false);
-  const { market, desk, orders, fill, feeBps, margin, connected } = game;
+  const { market, desk, orders, fill, margin, connected } = game;
+  // 의자 춤으로 받은 수수료 면제권이 있으면 다음 체결은 수수료 0원(예상 금액도 0원으로 계산한다).
+  const waivers = market.dance?.waivers ?? 0;
+  const feeBps = waivers > 0 ? 0 : game.feeBps;
   const buy = side === 'BUY';
   const cash = BigInt(desk?.balance.cashWon ?? 0);
   const locked = orders.filter(order => order.symbol === symbol && order.side === '매도')
@@ -145,7 +148,8 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
             <dt>{limitOrder ? buy ? '주문에 묶일 현금' : '지정가 기준 수령액' : '예상 체결 금액'}</dt><dd>{won(quote.total)}</dd>
           </div>}
           {quote.feeWon !== undefined && <div className="flex justify-between gap-2 text-ui-secondary">
-            <dt>수수료({Number(feeBps ?? 0) / 100}%) {buy ? '포함' : '뺌'}</dt><dd>{won(quote.feeWon)}</dd>
+            <dt>{waivers > 0 ? `수수료 면제권(${waivers}장)` : `수수료(${Number(feeBps ?? 0) / 100}%) ${buy ? '포함' : '뺌'}`}</dt>
+            <dd>{waivers > 0 ? <b className="text-amber-600 dark:text-amber-400">0원 💃</b> : won(quote.feeWon)}</dd>
           </div>}
           {cashOrder && quote.quantity > 0n && <div className="flex justify-between gap-2"><dt>예상 매수 수량</dt><dd>{number(quote.quantity)}주</dd></div>}
           {multiple > 1 && quote.own !== null && quote.own !== undefined && <>
@@ -159,6 +163,7 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
         {fill && <p id="fill" role="status" className="rounded bg-ui-muted p-2 text-xs">
           {name(fill.symbol)} {fill.quantity}주 {fill.side} 체결 · {won(fill.amount)}
           {fill.feeWon > 0 && ' (수수료 ' + won(fill.feeWon) + ')'}
+          {fill.feeWon === 0 && ' (수수료 면제 💃)'}
           {fill.borrowedWon > 0 && ' · 신용 빚 ' + won(fill.borrowedWon)}
           {fill.debtRepaidWon > 0 && ' · 빚 상환 ' + won(fill.debtRepaidWon)}
         </p>}

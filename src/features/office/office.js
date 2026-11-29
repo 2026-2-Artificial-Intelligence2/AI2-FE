@@ -3,7 +3,7 @@ import {box} from '../../shared/scene/character.js';
 import {BOSS, glbActor} from '../../shared/scene/glb-actor.js';
 import {BOSS_DESK, OFFICE_SEATS as seats, STAFF} from '../../shared/scene/office-seats.js';
 import {DESK_DROP, OFFICE_CENTER_X, OFFICE_HALF_DEPTH, OFFICE_LENGTH, SUN_PATH, furnish} from './furnishings.js';
-import {fitDeskWorker} from './office-seating.js';
+import {fitArm, fitDeskWorker} from './office-seating.js';
 import {alongPath, bossPath, holdPhone, makePhone, makeSpeech, pathLength} from './office-boss.js';
 import {turnListener} from '../../shared/audio/spatial-audio.js';
 import {addMeetingWindow} from './office-meeting-window.js';
@@ -98,9 +98,32 @@ function init() {
   return { ...furniture, dispose() { furniture.dispose(); unfinishWalls(); unfinishFloor(); } };
 }
 
+// 의자 춤: 앉은 채로 몸통을 흔들고 두 팔을 번갈아 머리 위로 흔든다(초당 약 1.6박). 의자째 좌우로 살짝 돈다.
+const DANCE_BEAT = 1.6 * Math.PI * 2;
+const danceTarget = new THREE.Vector3(), danceElbow = new THREE.Vector3(), danceUp = new THREE.Vector3();
+function danceArms(person, time) {
+  const arms = ['L', 'R'].map(side => ['upper_arm.', 'forearm.', 'hand.'].map(part => person.bone(part + side)));
+  if (arms.some(arm => arm.some(joint => !joint))) return;
+  person.root.updateMatrixWorld(true);
+  const beat = time * DANCE_BEAT;
+  danceUp.set(0, 1, 0);
+  arms.forEach((joints, index) => {
+    const side = index === 0 ? 1 : -1;
+    const wave = Math.sin(beat + index * Math.PI);
+    danceTarget.set(side * (0.24 + 0.08 * wave), 1.28 + 0.1 * wave, 0.06);
+    person.root.localToWorld(danceTarget);
+    danceElbow.set(side * 0.45, 1.05, -0.05);
+    person.root.localToWorld(danceElbow);
+    fitArm(...joints, danceTarget, danceUp, danceElbow);
+  });
+}
+
 // Rigged staff sit at their desks; a slow head sway keeps them from looking frozen.
-function poseWorker(person, name, time, dt) {
+function poseWorker(person, name, time, dt, dancing = false) {
   if (!person.ready) return;
+  person.baseYaw ??= person.root.rotation.y;
+  person.danceAmount = reduceMotion ? Number(dancing) : THREE.MathUtils.damp(person.danceAmount ?? 0, dancing ? 1 : 0, 8, dt);
+  person.root.rotation.y = person.baseYaw + 0.28 * person.danceAmount * Math.sin(time * DANCE_BEAT / 2);
   const seated = person.play('Sit (desk)', { fade: 0 });
   person.mixer.update(dt);
   if (seated) {
@@ -116,6 +139,16 @@ function poseWorker(person, name, time, dt) {
     for (const [joint, resting, tapping, hand] of person.seatedArms) {
       joint.quaternion.copy(resting).slerp(tapping, hand === gesture.hand ? amount : 0);
     }
+    if (person.danceAmount > 0.5) danceArms(person, time);
+  }
+  const chest = person.bone('chest');
+  if (chest) {
+    chest.userData.seated ??= chest.quaternion.clone();
+    chest.quaternion.copy(chest.userData.seated);
+    if (person.danceAmount > 0.01) {
+      chest.rotateZ(0.16 * person.danceAmount * Math.sin(time * DANCE_BEAT));
+      chest.rotateY(0.12 * person.danceAmount * Math.sin(time * DANCE_BEAT / 2));
+    }
   }
   const head = person.bone('head');
   if (head) {
@@ -125,7 +158,22 @@ function poseWorker(person, name, time, dt) {
     head.quaternion.copy(head.userData.seated);
     head.rotateY(0.085 * Math.sin(time * 0.55));
     head.rotateZ(0.042 * Math.sin(time * 0.73));
+    if (person.danceAmount > 0.01) head.rotateX(0.18 * person.danceAmount * Math.sin(time * DANCE_BEAT * 2));
   }
+}
+
+// 자리에 앉은 부장님이 고개를 든다(의자 춤 시선): 예고(warn)에 살짝, 볼 때(look) 크게 들고 좌우로 훑는다.
+let bossGlanceAmount = 0;
+function poseBossHead(glance, time, dt) {
+  const head = boss.bone('head');
+  if (!head) return;
+  const target = glance === 'look' ? 1 : glance === 'warn' ? 0.35 : 0;
+  bossGlanceAmount = reduceMotion ? target : THREE.MathUtils.damp(bossGlanceAmount, target, 7, dt);
+  head.userData.seated ??= head.quaternion.clone();
+  head.quaternion.copy(head.userData.seated);
+  if (bossGlanceAmount < 0.01) return;
+  head.rotateX(-0.42 * bossGlanceAmount);
+  head.rotateY(0.45 * bossGlanceAmount * Math.sin(time * 1.4));
 }
 
 // The boss's walk cycle covers about 0.48 m/s at normal speed; match it to the step length
@@ -205,6 +253,16 @@ function draw(now) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
+  // 의자 춤을 추는 동료의 자리.
+  const dancingSeats = new Set((packet.colleagues ?? []).filter(c => c.dancing && c.seat)
+    .map(c => seats.findIndex(([x, z]) => x === c.seat.x && z === c.seat.z)).filter(i => i >= 0));
+  // 내가 추는 중이면 1인칭 시점이 박자에 맞춰 흔들린다.
+  if (packet.dance?.dancing && zoom < 1 && !reduceMotion) {
+    const beat = now / 1000 * DANCE_BEAT;
+    camera.position.y += 0.035 * Math.abs(Math.sin(beat));
+    camera.rotation.z = 0.05 * Math.sin(beat / 2);
+    camera.rotation.y += 0.06 * Math.sin(beat / 2);
+  }
   // Room membership can shrink after the match begins. Use the original seat order.
   const knowSeats = self >= 0 && youLabel && seatLabels[self] === youLabel;
   workers.forEach((person,i)=>{
@@ -214,7 +272,7 @@ function draw(now) {
     const count = zoom < 1 && person.root.visible && label ? voiceArcCount(micLevels?.[label] ?? 0) : 0;
     person.voice.visible = count > 0;
     if (count) person.voice.material.map = voiceTextures[count - 1];
-    poseWorker(person, STAFF[i], now/1000+i*1.23+(i<participants.length?0:2), dt);
+    poseWorker(person, STAFF[i], now/1000+i*1.23+(i<participants.length?0:2), dt, dancingSeats.has(i));
   });
   const t=walking?Math.min(1,(now-beatStarted)/2000):1;
   // 자리에 앉아 있으면(순찰 사이) 책상에서 직원들 쪽을 보고 앉는다. 서버가 atDesk를 보내지 않으면 예전처럼 선다.
@@ -234,6 +292,7 @@ function draw(now) {
     (walking || !(packet.lunchStartsInSeconds<=0 && packet.lunchEndsInSeconds>0));
   const line = packet.boss?.line;
   poseBoss(walking && t<1, path, beatStarted, dt, seated, Boolean(line) && !seated);
+  if (boss.ready && seated) poseBossHead(packet.boss?.glance, now / 1000, dt);
   bossSpeech.update(boss.root.visible && zoom < 1 ? line : null, seated ? 1.62 : 1.95);
   renderer.render(scene,camera);
 }

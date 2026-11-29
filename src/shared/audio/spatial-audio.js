@@ -410,4 +410,9 @@ export const sfx = Object.fromEntries([
   ['bossReturn', () => recordedOr('boss-return', () => burst({ freq: 300, decay: 0.2, gain: 0.4, dest: boss }), boss)],
   ['hit', () => recordedOr('meeting-hit', () => { burst({ freq: 650, decay: 0.12, gain: 0.85 }); tone({ freq: 160, to: 55, decay: 0.14, gain: 0.7 }); })],
   ['award', () => recordedOr('award', () => [C5, E5, G5].forEach(n => bell(note(n), { decay: 1.2, gain: 0.1 })))],
+  // 의자 삐걱: 자리에 앉은 부장님이 곧 고개를 든다(춤추는 사람에게만 1초 전에 들린다).
+  ['bossGlance', () => {
+    tone({ freq: 260, to: 170, attack: 0.02, decay: 0.3, gain: 0.14 });
+    burst({ type: 'bandpass', freq: 950, q: 7, attack: 0.01, decay: 0.22, gain: 0.16 });
+  }],
 ].map(([name, play]) => [name, () => { if (ready()) play(); }]));
