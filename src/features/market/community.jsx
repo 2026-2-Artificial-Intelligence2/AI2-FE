@@ -37,7 +37,7 @@ function Post({ post, now }) {
 }
 
 export function Community({ posts, now, symbol, name }) {
-  const [scope, setScope] = useState('all');
+  const [scope, setScope] = useState('stock');
   const shown = (scope === 'stock' ? posts.filter(post => post.symbol === symbol) : posts).slice(-SHOWN).reverse();
   return <section className="community panel min-w-0 p-4" aria-labelledby="community-title">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -46,8 +46,8 @@ export function Community({ posts, now, symbol, name }) {
         <span className="text-xs font-normal text-ui-caption">실시간</span>
       </h3>
       <div className="segments text-sm" aria-label="토론방 글 범위">
-        <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>전체</button>
         <button type="button" aria-pressed={scope === 'stock'} onClick={() => setScope('stock')}>{name(symbol)}</button>
+        <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>전체</button>
       </div>
     </div>
     <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ui-caption">
@@ -63,9 +63,11 @@ export function Community({ posts, now, symbol, name }) {
   </section>;
 }
 
-/** 시세 머리 칸의 한 줄: 토론방 최신 글이 실시간으로 바뀐다. 누르면 토론방으로 내려간다. */
-export function LatestPost({ posts, now, onOpen }) {
-  const post = posts.at(-1);
+/**
+ * 시세 머리 칸의 한 줄: 지금 고른 종목의 최신 글이 실시간으로 바뀐다(아직 없으면 전체 최신 글). 누르면 토론방으로 내려간다.
+ */
+export function LatestPost({ posts, now, symbol, onOpen }) {
+  const post = posts.findLast(item => item.symbol === symbol) ?? posts.at(-1);
   if (!post) return null;
   const tone = post.tone === 'up' ? 'text-rose-700 dark:text-[var(--dark-up)]'
     : post.tone === 'down' ? 'text-blue-700 dark:text-[var(--dark-down)]' : 'text-ui-caption';
