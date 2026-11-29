@@ -26,7 +26,7 @@ function DanceHud({ dance, glance, onDance }) {
       <button type="button" aria-pressed={dancing} className="dance-button rounded-full px-3 py-1.5 text-sm font-bold select-none"
         onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={() => onDance(false)}
         onContextMenu={event => event.preventDefault()}>
-        💃 의자 춤 <span className="touch-hidden text-xs font-normal opacity-80">Q 꾹</span><span className="touch-only text-xs font-normal opacity-80">꾹 누르기</span>
+        💃 의자 춤 <span className="touch-hidden text-xs font-normal opacity-80">Space 꾹</span><span className="touch-only text-xs font-normal opacity-80">꾹 누르기</span>
       </button>
     </div>
   </>;
@@ -95,7 +95,7 @@ export function OfficeViewport({ office, market, players, micLevels, focused, lo
         <span className="touch-hidden">드래그해서</span><span className="touch-only">끌어서</span> 둘러보기
       </span>
       <DanceHud dance={market?.dance} glance={market?.boss?.glance} onDance={onDance} />
-      <button id="back" className="control text-ui-text" type="button" onClick={onReturn}>모니터 보기 <KeyHint>Esc</KeyHint></button>
+      <button id="back" className="control text-ui-text" type="button" onClick={onReturn}>모니터 보기 <KeyHint>Q</KeyHint></button>
     </footer>}
   </section>;
 }

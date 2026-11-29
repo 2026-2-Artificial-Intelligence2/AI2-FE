@@ -181,8 +181,8 @@ export function App() {
 
   useShortcuts(connected && (computer || outsideRound), {
     Tab: computer && (desktopInteractive || looking) ? switchView : undefined,
-    // Q: 주변 보기로 들어간다. 둘러보는 중에는 Q를 누르고 있는 동안 의자 춤(아래 useEffect), 나가기는 Esc·Tab·버튼.
-    KeyQ: seated && officeReady && !looking ? lookAround : undefined,
+    // Q: 주변 보기를 켜고 끈다. 둘러보는 중에는 스페이스바를 누르고 있는 동안 의자 춤(아래 useEffect).
+    KeyQ: seated && officeReady ? lookAround : undefined,
     KeyM: !solo && ((seated && desktopInteractive) || canOpenMessengerPopup) ? openMessenger : undefined,
     KeyN: computer && desktopInteractive ? toggleInbox : undefined,
     Escape: looking ? returnToMonitor : inbox ? () => setInbox(false) : undefined,
@@ -192,7 +192,7 @@ export function App() {
     if (inbox && computer && connected) send('NEWS HISTORY');
   }, [inbox, computer, connected, send]);
 
-  // 의자 춤: 둘러보는 동안 Q를 누르고 있으면 춘다. 떼거나, 창을 벗어나거나, 둘러보기를 끝내면 멈춘다.
+  // 의자 춤: 둘러보는 동안 스페이스바를 누르고 있으면 춘다. 떼거나, 창을 벗어나거나, 둘러보기를 끝내면 멈춘다.
   const dancingRef = useRef(false);
   const sendRef = useRef(send);
   sendRef.current = send;
@@ -207,12 +207,16 @@ export function App() {
       return;
     }
     const down = event => {
-      if (event.code !== 'KeyQ' || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-          document.querySelector('dialog:modal')) return;
+      if (event.code !== 'Space' || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+          document.querySelector('dialog:modal') || event.target.closest?.('input, textarea, [contenteditable]')) return;
       event.preventDefault();
       setDancing(true);
     };
-    const up = event => { if (event.code === 'KeyQ') setDancing(false); };
+    const up = event => {
+      if (event.code !== 'Space') return;
+      event.preventDefault();               // 포커스된 버튼이 스페이스로 눌리지 않게
+      setDancing(false);
+    };
     const stop = () => setDancing(false);
     const hidden = () => { if (document.hidden) stop(); };
     document.addEventListener('keydown', down);
