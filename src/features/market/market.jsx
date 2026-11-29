@@ -152,6 +152,7 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
   const frame = useRef(null);
   const [size, setSize] = useWindowSize('market');
   const [mode, setMode] = useState('MARKET');
+  const [postScope, setPostScope] = useState('stock');
   const [limit, setLimit] = useState('');
   const { market, candles } = game;
   const catalogById = new Map(game.stocks.map(stock => [stock.id, stock]));
@@ -216,9 +217,12 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
             </div>
             {loanAction}
             {gauges}
-            <LatestPost posts={game.posts ?? []} now={market.second ?? 0} symbol={symbol}
-              onOpen={() => frame.current?.querySelector('.community')
-                ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })} />
+            <LatestPost posts={game.posts ?? []} now={market.second ?? 0}
+              onOpen={() => {
+                setPostScope('all');
+                frame.current?.querySelector('.community')
+                  ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+              }} />
           </header>
           <div className="market-grid grid items-start gap-3">
             <div className="market-chart min-w-0"><PriceChart key={symbol} candles={series}
@@ -228,7 +232,8 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
               name={name} active={active} send={send} />
           </div>
           <Account game={game} name={name} active={active} send={send} onSelect={open} current={symbol} news={news} />
-          <Community posts={game.posts ?? []} now={market.second ?? 0} symbol={symbol} name={name} />
+          <Community posts={game.posts ?? []} now={market.second ?? 0} symbol={symbol} name={name}
+            scope={postScope} setScope={setPostScope} />
         </div>
         <aside className="stock-list panel min-w-0 p-3" aria-label="종목 목록">
           <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
