@@ -50,7 +50,7 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const [leverage, setLeverage] = useState(1);
   const [all, setAll] = useState(false);
   const { market, desk, orders, fill, margin, connected } = game;
-  // 의자 춤으로 받은 수수료 면제권이 있으면 다음 체결은 수수료 0원(예상 금액도 0원으로 계산한다).
+  // 춤으로 받은 수수료 면제권이 있으면 다음 체결은 수수료 0원(예상 금액도 0원으로 계산한다).
   const waivers = market.dance?.waivers ?? 0;
   const feeBps = waivers > 0 ? 0 : game.feeBps;
   const buy = side === 'BUY';
