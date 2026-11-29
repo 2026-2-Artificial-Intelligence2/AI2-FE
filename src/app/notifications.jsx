@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { clock } from '../shared/format.js';
+import { clock, newsLabel } from '../shared/format.js';
 import { KeyHint } from '../shared/ui/shortcuts.jsx';
 import { Icon, faEnvelope, faNewspaper } from '../shared/ui/icon.jsx';
 
@@ -48,7 +48,7 @@ export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMes
           {[...game.history].reverse().map(item => <li key={item.number}
             className="rounded-lg border border-ui-border bg-ui-subtle p-3.5">
             <div className="flex items-center justify-between gap-2 text-xs font-medium text-ui-secondary">
-              <span>{item.kind === 'rumor' ? '찌라시' : '속보'}</span>
+              <span>{newsLabel(item.kind)}</span>
               {Number.isFinite(item.second) && <span aria-label={'근무 경과 ' + clock(item.second)} className="tabular-nums">{clock(item.second)}</span>}
             </div>
             <h3 className="mt-1 text-base leading-snug font-bold [overflow-wrap:anywhere]">{item.headline}</h3>
@@ -59,7 +59,7 @@ export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMes
     </section>}
     <div className="flex items-end gap-2">
       {news && !inbox && <div id="news" role="status" className="notification-preview notification-preview--news relative w-[min(22rem,calc(100vw-5rem))] pr-10">
-        <b className="block text-sm">{news.kind === 'rumor' ? '찌라시' : '속보'} · {news.headline}</b>
+        <b className="block text-sm">{newsLabel(news.kind)} · {news.headline}</b>
         {news.body && <p className="mt-1 max-h-28 overflow-y-auto text-sm text-ui-secondary [overflow-wrap:anywhere]">{news.body}</p>}
         <button type="button" aria-label="뉴스 팝업 닫기" className="absolute top-1 right-1 grid size-8 place-items-center rounded text-ui-secondary hover:bg-ui-subtle"
           onClick={dismissNews}>×</button>
