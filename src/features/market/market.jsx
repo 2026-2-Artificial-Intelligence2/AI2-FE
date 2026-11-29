@@ -41,7 +41,7 @@ function Book({ book, onPrice }) {
 }
 
 /**
- * 체결 한 건의 손익. 매도는 평균 매수가 대비 실현 손익(서버가 계산), 매수는 지금 시세로 팔면 얼마인지(거래 비용 뺌).
+ * 체결 한 건의 손익. 매도는 평균 매수가 대비 실현 손익(서버가 계산), 매수는 지금 시세로 팔면 얼마인지(수수료 뺌).
  * 신용 매수의 빚은 따로 갚아야 하므로 여기서는 주식 값만 비교한다.
  */
 function TradeProfit({ trade, buying, price, feeBps = 0 }) {
@@ -88,7 +88,7 @@ function Account({ game, name, active, send, onSelect, current }) {
     rows = game.orders.map(order => [stockLink(order.symbol), order.side, won(order.limitWon), order.quantity + '주',
       <button className="control" disabled={!active || !game.connected} onClick={() => send('CANCEL ' + order.id)}>취소</button>]);
   } else {
-    headings = ['시각', '종목', '구분', '수량', '체결 금액', '거래 비용', '주당 평균', '손익'];
+    headings = ['시각', '종목', '구분', '수량', '체결 금액', '수수료', '주당 평균', '손익'];
     symbols = [...game.trades].reverse().map(trade => trade.symbol);
     rows = [...game.trades].reverse().map(trade => {
       const buying = trade.side.endsWith('매수');
@@ -108,7 +108,7 @@ function Account({ game, name, active, send, onSelect, current }) {
         aria-keyshortcuts={String(index + 1)} onClick={() => setTab(label)}>{label} <KeyHint>{index + 1}</KeyHint></button>)}</div>
       <p className="text-sm text-ui-secondary">평가 손익 <b className={movement(openProfit)}>{signed(openProfit, won)}</b>
         {' · '}확정 손익 <b className={movement(portfolio.realizedWon)}>{signed(portfolio.realizedWon, won)}</b>
-        {tab === tabNames[2] && <>{' · '}낸 거래 비용 <b>{won(feesPaid)}</b></>}</p>
+        {tab === tabNames[2] && <>{' · '}낸 수수료 <b>{won(feesPaid)}</b></>}</p>
     </div>
     {tab === tabNames[1] && game.actionErrors.CANCEL && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">
       {game.actionErrors.CANCEL.message}

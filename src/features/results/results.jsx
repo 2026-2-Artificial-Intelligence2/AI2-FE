@@ -140,7 +140,7 @@ function TradeLog({ trades, you, name, people, focus }) {
     </div>
     {rows.length ? <div className="mt-3 max-h-72 overflow-auto">
       <table className="data-table">
-        <thead><tr>{['근무 경과', '직원', '종목', '구분', '수량', '체결 금액', '거래 비용'].map(label => <th scope="col" key={label}>{label}</th>)}
+        <thead><tr>{['근무 경과', '직원', '종목', '구분', '수량', '체결 금액', '수수료'].map(label => <th scope="col" key={label}>{label}</th>)}
           <th scope="col"><abbr title="매도: 평균 매수가 대비 실현 수익률 · 매수: 퇴근 때 시세로 팔았다면" className="no-underline">수익률</abbr></th></tr></thead>
         <tbody id="trades">{rows.map((trade, index) => <tr key={index}>
           <td>{clock(trade.second)}</td><td>{playerLabel(trade.player, you)}</td><td>{name(trade.symbol)}</td>
@@ -155,8 +155,8 @@ function TradeLog({ trades, you, name, people, focus }) {
       </table>
     </div> : null}
     {rows.length > 0 && <p className="mt-2 text-xs text-ui-caption break-keep">
-      {who === 'ALL' ? '전체' : who === you ? '내' : who + '의'} 거래 비용(수수료) 합계 <b className="text-ui-secondary">{won(rows.reduce((sum, trade) => sum + (trade.feeWon ?? 0), 0))}</b>.
-      {' '}체결 금액에 이미 들어 있어요(살 때는 더하고 팔 때는 뺌). 수익률: 매도는 평균 매수가 대비 실현 수익률, 매수는 퇴근 때 시세로 팔았다면 얻었을 수익률이에요(거래 비용 포함).
+      {who === 'ALL' ? '전체' : who === you ? '내' : who + '의'} 수수료 합계 <b className="text-ui-secondary">{won(rows.reduce((sum, trade) => sum + (trade.feeWon ?? 0), 0))}</b>.
+      {' '}체결 금액에 이미 들어 있어요(살 때는 더하고 팔 때는 뺌). 수익률: 매도는 평균 매수가 대비 실현 수익률, 매수는 퇴근 때 시세로 팔았다면 얻었을 수익률이에요(수수료 포함).
     </p>}
     {!rows.length && <p className="mt-4 rounded-lg border border-dashed border-ui-border bg-ui-subtle px-4 py-5 text-center text-sm text-ui-secondary">{who === 'ALL' ? '이번 판에는 거래가 없었어요.' : (who === you ? '내' : playerLabel(who, you) + '의') + ' 거래가 없었어요.'}</p>}
   </section>;
