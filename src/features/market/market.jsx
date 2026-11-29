@@ -216,7 +216,7 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
             </div>
             {loanAction}
             {gauges}
-            <LatestPost posts={game.posts ?? []} now={market.second ?? 0}
+            <LatestPost posts={game.posts ?? []} now={market.second ?? 0} symbol={symbol}
               onOpen={() => frame.current?.querySelector('.community')
                 ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })} />
           </header>
