@@ -6,7 +6,7 @@ import { readNickname, saveNickname } from '../shared/local-profile.js';
 
 const seatKey = 'officeStockSeat';
 const initial = {
-  stocks: [], candles: {}, orders: [], trades: [], history: [], chats: [],
+  stocks: [], candles: {}, orders: [], trades: [], history: [], chats: [], posts: [],
   status: '연결 중…', actionErrors: {}, account: null, accountNotice: '',
 };
 
@@ -111,10 +111,12 @@ function reduce(game, message, receivedAt) {
       };
     }
     case 'chart': return { ...game, candles: message.candles, candleSeconds: message.candleSeconds };
-    case 'catalog': return { ...game, stocks: message.stocks, feeBps: message.feeBps, margin: message.margin, loan: message.loan, leak: message.leak };
+    case 'catalog': return { ...game, posts: [], stocks: message.stocks, feeBps: message.feeBps, margin: message.margin, loan: message.loan, leak: message.leak };
     case 'market': return {
       ...game, view: message.view, market: message, micLevels: message.micLevels ?? game.micLevels,
       candles: mergeCandles(game.candles, message.candles),
+      // 토론방 글은 새 글만 온다(다시 접속하면 처음부터 다시 온다). 같은 번호는 한 번만.
+      posts: message.posts?.length ? [...game.posts.filter(post => post.number < message.posts[0].number), ...message.posts].slice(-120) : game.posts,
     };
     case 'work': {
       const advanced = game.desk && message.desk.task.number > game.desk.task.number;

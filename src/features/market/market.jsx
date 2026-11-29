@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { number, signed, won, clock } from '../../shared/format.js';
 import { PriceChart } from './price-chart.jsx';
 import { Order } from './order.jsx';
+import { Community, LatestPost } from './community.jsx';
 import { ResizeGrip, useWindowSize } from '../../shared/ui/window-resize.jsx';
 import { KeyHint, useShortcuts } from '../../shared/ui/shortcuts.jsx';
 
@@ -61,7 +62,7 @@ function TradeProfit({ trade, buying, price, feeBps = 0 }) {
   </span>;
 }
 
-function Account({ game, name, active, send, onSelect, current }) {
+function Account({ game, name, active, send, onSelect, current, news }) {
   // 줄 아무 데나 누르면 그 종목 화면(호가·주문)으로 바로 간다: 보유 종목을 빨리 팔 수 있게.
   const stockLink = symbol => <span className="font-semibold">{name(symbol)}</span>;
   let symbols = [];
@@ -70,11 +71,13 @@ function Account({ game, name, active, send, onSelect, current }) {
   const positions = Object.entries(portfolio.positions);
   const openProfit = positions.reduce((sum, [, position]) => sum + position.profitWon, 0);
   const feesPaid = game.trades.reduce((sum, trade) => sum + (trade.feeWon ?? 0), 0);
-  const tabNames = ['보유 종목', '미체결 주문', '체결 내역'];
+  const tabNames = ['보유 종목', '미체결 주문', '체결 내역', '관련 뉴스'];
+  const counts = [positions.length, game.orders.length, game.trades.length, news.length];
   useShortcuts(active && game.connected, {
     Digit1: () => setTab(tabNames[0]),
     Digit2: () => setTab(tabNames[1]),
     Digit3: () => setTab(tabNames[2]),
+    Digit4: () => setTab(tabNames[3]),
   });
   let headings, rows;
   if (tab === tabNames[0]) {
@@ -87,7 +90,7 @@ function Account({ game, name, active, send, onSelect, current }) {
     symbols = game.orders.map(order => order.symbol);
     rows = game.orders.map(order => [stockLink(order.symbol), order.side, won(order.limitWon), order.quantity + '주',
       <button className="control" disabled={!active || !game.connected} onClick={() => send('CANCEL ' + order.id)}>취소</button>]);
-  } else {
+  } else if (tab === tabNames[2]) {
     headings = ['시각', '종목', '구분', '수량', '체결 금액', '수수료', '주당 평균', '손익'];
     symbols = [...game.trades].reverse().map(trade => trade.symbol);
     rows = [...game.trades].reverse().map(trade => {
@@ -105,7 +108,8 @@ function Account({ game, name, active, send, onSelect, current }) {
   return <section className="panel p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="segments" aria-label="내 계좌">{tabNames.map((label, index) => <button key={label} aria-pressed={tab === label}
-        aria-keyshortcuts={String(index + 1)} onClick={() => setTab(label)}>{label} <KeyHint>{index + 1}</KeyHint></button>)}</div>
+        aria-keyshortcuts={String(index + 1)} onClick={() => setTab(label)}>{label}
+        {counts[index] > 0 && <span className="ml-1 text-xs tabular-nums opacity-60">{counts[index]}</span>} <KeyHint>{index + 1}</KeyHint></button>)}</div>
       <p className="text-sm text-ui-secondary">평가 손익 <b className={movement(openProfit)}>{signed(openProfit, won)}</b>
         {' · '}확정 손익 <b className={movement(portfolio.realizedWon)}>{signed(portfolio.realizedWon, won)}</b>
         {tab === tabNames[2] && <>{' · '}낸 수수료 <b>{won(feesPaid)}</b></>}</p>
@@ -113,7 +117,7 @@ function Account({ game, name, active, send, onSelect, current }) {
     {tab === tabNames[1] && game.actionErrors.CANCEL && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">
       {game.actionErrors.CANCEL.message}
     </p>}
-    <div className="mt-3 overflow-x-auto">
+    {tab === tabNames[3] ? <NewsList news={news} name={name(current)} /> : <div className="mt-3 overflow-x-auto">
       <table className="data-table">
         <thead><tr>{headings.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
         <tbody>{rows.length ? rows.map((row, index) => <tr key={index} tabIndex={0} aria-current={symbols[index] === current || undefined}
@@ -124,8 +128,20 @@ function Account({ game, name, active, send, onSelect, current }) {
           {row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)
           : <tr><td colSpan={headings.length} className="text-ui-caption">내역이 없습니다.</td></tr>}</tbody>
       </table>
-    </div>
+    </div>}
   </section>;
+}
+
+/** 고른 종목의 속보·찌라시(최근 것부터). 계좌 칸의 네 번째 탭. */
+function NewsList({ news, name }) {
+  if (!news.length) return <p className="mt-3 text-sm text-ui-secondary">{name} 관련 뉴스가 아직 없습니다.</p>;
+  return <ul className="mt-2 max-h-80 divide-y divide-ui-border overflow-y-auto">
+    {[...news].reverse().map(item => <li key={item.number} className="py-2.5">
+      <p className="text-xs text-ui-caption tabular-nums">{clock(item.second)} · {item.kind === 'rumor' ? '찌라시' : item.kind === 'past' ? '지난 소식' : '속보'}</p>
+      <b className="text-sm">{item.headline}</b>
+      {item.body && <p className="mt-1 text-sm text-ui-secondary">{item.body}</p>}
+    </li>)}
+  </ul>;
 }
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -200,6 +216,9 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
             </div>
             {loanAction}
             {gauges}
+            <LatestPost posts={game.posts ?? []} now={market.second ?? 0}
+              onOpen={() => frame.current?.querySelector('.community')
+                ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })} />
           </header>
           <div className="market-grid grid items-start gap-3">
             <div className="market-chart min-w-0"><PriceChart key={symbol} candles={series}
@@ -208,16 +227,8 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
             <Order key={symbol} game={game} symbol={symbol} mode={mode} setMode={setMode} limit={limit} setLimit={setLimit}
               name={name} active={active} send={send} />
           </div>
-          <Account game={game} name={name} active={active} send={send} onSelect={open} current={symbol} />
-          <details className="panel p-4">
-            <summary className="cursor-pointer font-bold">{name(symbol)} 관련 뉴스 <span className="text-sm text-ui-caption">{news.length}건</span></summary>
-            {news.length > 0 ? <ul className="mt-2 divide-y divide-ui-border">
-              {[...news].reverse().map(item => <li key={item.number} className="py-2">
-                <b className="text-sm">{item.headline}</b>
-                {item.body && <p className="mt-1 text-sm text-ui-secondary">{item.body}</p>}
-              </li>)}
-            </ul> : <p className="mt-2 text-sm text-ui-secondary">아직 관련 뉴스가 없습니다.</p>}
-          </details>
+          <Account game={game} name={name} active={active} send={send} onSelect={open} current={symbol} news={news} />
+          <Community posts={game.posts ?? []} now={market.second ?? 0} symbol={symbol} name={name} />
         </div>
         <aside className="stock-list panel min-w-0 p-3" aria-label="종목 목록">
           <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">

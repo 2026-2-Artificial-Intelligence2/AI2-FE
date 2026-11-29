@@ -48,7 +48,15 @@
   @container (max-width: 56.99rem) {
     .stock-list { grid-row: 1; }
   }
+  .community-post, .community-latest-text { animation: community-in 0.35s ease-out; }
+  .community-live { animation: community-pulse 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .community-post, .community-latest-text, .community-live { animation: none; }
+  }
 }
+
+@keyframes community-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes community-pulse { 50% { opacity: 0.3; } }
 
 [data-theme="dark"] {
   --ask-depth: color-mix(in srgb, var(--dark-down) 12%, var(--surface-bg));
