@@ -43,12 +43,26 @@
 @layer components {
   .market-main { container-type: inline-size; }
   @container (min-width: 57rem) {
-    .market-layout { grid-template-columns: minmax(0, 1fr) 13rem; }
+    /* 넓으면 오른쪽 줄에 종목 목록, 그 아래 토론방. 왼쪽(시세·주문·계좌)은 두 칸에 걸친다. */
+    .market-layout { grid-template-columns: minmax(0, 1fr) 14rem; grid-template-rows: auto 1fr; }
+    .market-main { grid-row: span 2; }
+    .stock-list { grid-column: 2; grid-row: 1; }
+    .community { grid-column: 2; grid-row: 2; }
+    .community-list { max-height: 34rem; }
   }
   @container (max-width: 56.99rem) {
     .stock-list { grid-row: 1; }
+    .community-list { max-height: 22rem; }
+  }
+  .community-post { animation: community-in 0.35s ease-out; }
+  .community-live { animation: community-pulse 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .community-post, .community-live { animation: none; }
   }
 }
+
+@keyframes community-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes community-pulse { 50% { opacity: 0.3; } }
 
 [data-theme="dark"] {
   --ask-depth: color-mix(in srgb, var(--dark-down) 12%, var(--surface-bg));

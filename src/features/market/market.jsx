@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { number, signed, won, clock } from '../../shared/format.js';
 import { PriceChart } from './price-chart.jsx';
 import { Order } from './order.jsx';
+import { Community } from './community.jsx';
 import { ResizeGrip, useWindowSize } from '../../shared/ui/window-resize.jsx';
 import { KeyHint, useShortcuts } from '../../shared/ui/shortcuts.jsx';
 
@@ -239,6 +240,7 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
               </button></li>)}
           </ul>
         </aside>
+        <Community posts={game.posts ?? []} now={market.second ?? 0} symbol={symbol} name={name} />
       </div>
     </div>
     {/* 창 크기 조절은 넓은 화면에서만(휴대폰은 화면 폭 그대로). */}
