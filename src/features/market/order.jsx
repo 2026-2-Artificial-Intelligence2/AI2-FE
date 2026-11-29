@@ -31,7 +31,8 @@ function estimate({ pool, buy, mode, value, limit, feeBps, cash, available, leve
   const gross = mode === 'LIMIT' ? quantity * limit : buy
     ? grossBuy(quantity) : poolCash - ceilDiv(invariant, shares + quantity);
   if (gross > maxLong || gross * feeRate > maxLong - 9999n) return { error: '주문 금액 범위를 초과했습니다.' };
-  const total = buy ? gross + fee(gross) : gross - fee(gross);
+  const feeWon = fee(gross);
+  const total = buy ? gross + feeWon : gross - feeWon;
   if (total > maxLong) return { error: '주문 금액 범위를 초과했습니다.' };
   const own = buy ? ceilDiv(total, multiplier) : null;
   let repaid = 0n;
@@ -39,7 +40,7 @@ function estimate({ pool, buy, mode, value, limit, feeBps, cash, available, leve
     const owned = BigInt(position.shares);
     repaid = (2n * BigInt(position.debtWon) * quantity + owned) / (2n * owned);
   }
-  return { quantity, total, own, repaid, error: buy && own > cash ? '주문 가능 현금이 부족합니다.' : null };
+  return { quantity, total, feeWon, own, repaid, error: buy && own > cash ? '주문 가능 현금이 부족합니다.' : null };
 }
 
 export function Order({ game, symbol, mode, setMode, limit, setLimit, name, active, send }) {
@@ -143,6 +144,9 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
           {quote.total !== undefined && <div className="flex justify-between gap-2 font-bold">
             <dt>{limitOrder ? buy ? '주문에 묶일 현금' : '지정가 기준 수령액' : '예상 체결 금액'}</dt><dd>{won(quote.total)}</dd>
           </div>}
+          {quote.feeWon !== undefined && <div className="flex justify-between gap-2 text-ui-secondary">
+            <dt>수수료({Number(feeBps ?? 0) / 100}%) {buy ? '포함' : '뺌'}</dt><dd>{won(quote.feeWon)}</dd>
+          </div>}
           {cashOrder && quote.quantity > 0n && <div className="flex justify-between gap-2"><dt>예상 매수 수량</dt><dd>{number(quote.quantity)}주</dd></div>}
           {multiple > 1 && quote.own !== null && quote.own !== undefined && <>
             <div className="flex justify-between gap-2"><dt>예상 내 돈</dt><dd>{won(quote.own)}</dd></div>
@@ -154,12 +158,13 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
           {' '}분당 이자 {(margin.interestBpsPerMinute / 100).toFixed(2)}%.</p>}
         {fill && <p id="fill" role="status" className="rounded bg-ui-muted p-2 text-xs">
           {name(fill.symbol)} {fill.quantity}주 {fill.side} 체결 · {won(fill.amount)}
+          {fill.feeWon > 0 && ' (수수료 ' + won(fill.feeWon) + ')'}
           {fill.borrowedWon > 0 && ' · 신용 빚 ' + won(fill.borrowedWon)}
           {fill.debtRepaidWon > 0 && ' · 빚 상환 ' + won(fill.debtRepaidWon)}
         </p>}
       </div>
       <p role="status" className={`my-2 min-h-8 shrink-0 text-xs ${error ? 'text-rose-700 dark:text-rose-300' : 'text-ui-secondary'}`}>
-        {error ?? '거래 비용 포함 · 체결 금액은 시세에 따라 달라질 수 있습니다.'}
+        {error ?? '체결 금액은 시세에 따라 달라질 수 있습니다.'}
       </p>
       <button className={`w-full shrink-0 rounded-lg px-3 py-2.5 font-bold text-white ${buy
         ? 'bg-rose-700 dark:bg-ui-desktop dark:text-[var(--dark-up)] dark:ring-1 dark:ring-inset dark:ring-ui-input dark:hover:ring-[var(--dark-up)]'
