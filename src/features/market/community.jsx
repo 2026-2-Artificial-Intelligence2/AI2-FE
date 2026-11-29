@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { clock } from '../../shared/format.js';
 
 // 종목 토론방(구경만). 가상의 개미들이 시세·뉴스·찌라시·큰 거래에 반응해 서버가 올린 글을 보여 준다.
@@ -36,8 +36,8 @@ function Post({ post, now }) {
   </li>;
 }
 
-export function Community({ posts, now, symbol, name }) {
-  const [scope, setScope] = useState('stock');
+/** @param scope "stock"(고른 종목, 기본) 또는 "all". 머리 칸 한 줄을 누르면 주식 창이 "all"로 바꾼다. */
+export function Community({ posts, now, symbol, name, scope, setScope }) {
   const shown = (scope === 'stock' ? posts.filter(post => post.symbol === symbol) : posts).slice(-SHOWN).reverse();
   return <section className="community panel min-w-0 p-4" aria-labelledby="community-title">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,11 +63,9 @@ export function Community({ posts, now, symbol, name }) {
   </section>;
 }
 
-/**
- * 시세 머리 칸의 한 줄: 지금 고른 종목의 최신 글이 실시간으로 바뀐다(아직 없으면 전체 최신 글). 누르면 토론방으로 내려간다.
- */
-export function LatestPost({ posts, now, symbol, onOpen }) {
-  const post = posts.findLast(item => item.symbol === symbol) ?? posts.at(-1);
+/** 시세 머리 칸의 한 줄: 모든 종목을 통틀어 최신 글이 실시간으로 바뀐다. 누르면 토론방 "전체"로 내려간다. */
+export function LatestPost({ posts, now, onOpen }) {
+  const post = posts.at(-1);
   if (!post) return null;
   const tone = post.tone === 'up' ? 'text-rose-700 dark:text-[var(--dark-up)]'
     : post.tone === 'down' ? 'text-blue-700 dark:text-[var(--dark-down)]' : 'text-ui-caption';
