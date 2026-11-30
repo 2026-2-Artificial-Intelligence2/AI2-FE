@@ -215,3 +215,8 @@
     translate: 0 -50%;
   }
 }
+
+/* 업무 게이지에서 부장님 기분 때문에 막힌 부분(한도 밖) */
+.gauge-locked {
+  background: repeating-linear-gradient(135deg, rgb(225 29 72 / 0.55) 0 3px, rgb(225 29 72 / 0.15) 3px 6px);
+}
