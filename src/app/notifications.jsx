@@ -69,7 +69,7 @@ export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMes
               </li>)}
             </ul> : <p className="px-1 py-2 text-sm text-ui-secondary">아직 발표된 뉴스가 없습니다.</p>}
           </div>
-          {onConfirmNews && <div className="shrink-0 border-t border-ui-border p-2 desktop-notifications:hidden">
+          {onConfirmNews && <div className="shrink-0 border-t border-ui-border p-2">
             <button type="button" className="primary-action min-h-11 w-full rounded-lg px-4 text-sm font-bold disabled:opacity-50"
               disabled={!game.connected} onClick={onConfirmNews}>내용 확인 완료</button>
           </div>}
