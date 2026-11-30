@@ -81,9 +81,9 @@ function SettlementDetails({ row, you, name, startingCashWon }) {
   const amounts = [
     ['현금', row.cashWon],
     ['보유 주식 청산가', row.stockValueWon],
-    ['비상 대출 원리금', loan ? -loan : 0],
-    ['신용 거래 빚', margin ? -margin : 0],
   ];
+  if (loan > 0) amounts.push(['비상 대출 원리금', -loan]);
+  amounts.push(['신용 거래 빚', -margin]);
 
   return <section id="settlement-details" className="panel min-w-0 self-start p-5" aria-labelledby="settlement-title">
     <h3 id="settlement-title" className="text-lg font-bold [overflow-wrap:anywhere]">{playerLabel(row.player, you)} 정산 내역</h3>

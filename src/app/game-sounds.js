@@ -17,7 +17,6 @@ const SETTLE_MS = 4000;
  */
 export function createSoundCues() {
   let task;          // { number, kind } 마지막으로 받은 업무
-  let loanTaken;     // 비상 대출을 받았는가
   let lunch;         // 점심시간인가
   let meeting = false;
   let started;       // 판이 시작됐는가(대기실을 본 뒤에만 출근 소리)
@@ -28,7 +27,7 @@ export function createSoundCues() {
 
   return {
     reset() {
-      task = loanTaken = lunch = started = undefined;
+      task = lunch = started = undefined;
       meeting = playing = false;
     },
 
@@ -39,15 +38,13 @@ export function createSoundCues() {
           const now = Boolean(message.room.startedAt);
           if (started === false && now) sfx.gameStart();
           started = now;
-          if (!now) task = loanTaken = lunch = undefined;
+          if (!now) task = lunch = undefined;
           break;
         }
         case 'work': {
-          const { task: next, balance } = message.desk;
+          const { task: next } = message.desk;
           if (task && next.number > task.number) (task.kind === 'approval' ? sfx.stamp : sfx.taskDone)();
-          if (loanTaken === false && balance.loanRepayWon > 0) sfx.loan();
           task = { number: next.number, kind: next.kind };
-          loanTaken = balance.loanRepayWon > 0;
           break;
         }
         case 'workError': sfx.taskWrong(); break;

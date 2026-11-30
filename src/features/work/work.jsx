@@ -318,7 +318,7 @@ function GoalLadder({ goals, completed, wrongPercent, skipped }) {
   </section>;
 }
 
-export function Work({ game, visible, active, send, gauges, loanAction }) {
+export function Work({ game, visible, active, send, gauges }) {
   const { desk, market, connected, workError, workCompletion } = game;
   const { balance, task, rewardWon, baseRewardWon, streak = 0, wrongAnswers = 0, goals = [], wrongTasks = 0, skipped = 0,
     tips = [] } = desk;
@@ -337,7 +337,6 @@ export function Work({ game, visible, active, send, gauges, loanAction }) {
             : '직전 업무 완료 · ' + won(workCompletion.rewardWon) + ' 지급')}
         </p>
       </div>
-      {visible && loanAction}
       {visible && gauges}
     </header>
     <div className="grid md:grid-cols-[13rem_minmax(0,1fr)]">

@@ -19,7 +19,6 @@ import { Work } from '../features/work/work.jsx';
 import { Results } from '../features/results/results.jsx';
 import { Entry, Lobby } from '../features/lobby/lobby.jsx';
 import { LeaveDialog } from '../features/lobby/leave-dialog.jsx';
-import { LoanDialog } from '../features/loan/loan-dialog.jsx';
 import { Messenger } from '../features/messenger/messenger.jsx';
 import { Meeting } from '../features/meeting/meeting.jsx';
 import { Notifications } from './notifications.jsx';
@@ -90,7 +89,6 @@ export function App() {
   const tutorial = market?.tutorial?.step ? market.tutorial : null;
   const desktopInteractive = desktopShown && view !== 'MEETING' && !tutorial?.paused;
   useTutorialTarget(tutorial, desktopShown);
-  const showLoan = computer && game.loan && desk && !result;
   const closingSoon = market?.remainingSeconds <= 120;
   const host = room?.you === room?.room.hostId;
   const name = symbol => game.stocks.find(stock => stock.id === symbol)?.name ?? symbol;
@@ -134,8 +132,7 @@ export function App() {
 
   useEffect(() => {
     if (!room || view === 'MEETING') setActiveDialog(null);
-    else if (result) setActiveDialog(current => current === 'loan' ? null : current);
-  }, [room, view, result]);
+  }, [room, view]);
 
   function switchView() {
     if (tutorial && !['OPEN_MARKET', 'BOSS', 'REOPEN_MARKET'].includes(tutorial.step)) return;
@@ -266,10 +263,6 @@ export function App() {
     if (send('LEAVE') && openGuide) setGuideOpen(true);
   }
 
-  const loanAction = showLoan && !tutorial && <button type="button" className="control game-loan-action whitespace-nowrap"
-    aria-haspopup="dialog" disabled={!connected} onClick={() => setActiveDialog('loan')}>
-    {desk.balance.loanRepayWon > 0 ? '대출 내역' : '비상 대출'}
-  </button>;
   const gauges = <GameGauges game={game} />;
   const messenger = room && messengerOpen && <Messenger key={'messenger-' + room.code + '-' + room.round} game={game}
     send={send} initialChannel={conversation} docked={inLobby} playing={!outsideRound} closing={Boolean(returning)} onDismiss={closeMessenger} />;
@@ -369,15 +362,13 @@ export function App() {
           leaderboard={game.leaderboard} leaderboardMonth={game.leaderboardMonth} leaderboardPage={game.leaderboardPage} />}
         {inLobby && <Lobby key={'lobby-' + room.code + '-' + room.round} game={game} host={host} send={send}
           messenger={messenger} />}
-        {desk && !result && <Work game={game} visible={desktopView === 'WORK'} active={desktopInteractive && view === 'WORK' && !messengerOpen} gauges={gauges} loanAction={loanAction} send={send} />}
-        {market && !result && <Market visible={desktopView === 'MARKET'} active={desktopInteractive && !messengerOpen && view === 'MARKET'} game={game} name={name} gauges={gauges} loanAction={loanAction} theme={theme} send={send} tutorial={tutorial} onTutorialAction={tutorialAction} />}
+        {desk && !result && <Work game={game} visible={desktopView === 'WORK'} active={desktopInteractive && view === 'WORK' && !messengerOpen} gauges={gauges} send={send} />}
+        {market && !result && <Market visible={desktopView === 'MARKET'} active={desktopInteractive && !messengerOpen && view === 'MARKET'} game={game} name={name} gauges={gauges} theme={theme} send={send} tutorial={tutorial} onTutorialAction={tutorialAction} />}
         {result && <Results result={result} name={name} host={host} solo={solo} connected={connected} send={send}
           restartError={actionErrors.RESTART?.message} shareError={actionErrors.SHARE?.message}
           recordId={room ? room.code + '-' + room.round : null} minutes={room ? Math.round(room.sessionSeconds / 60) : null} />}
         {!inLobby && messenger}
         {computer && desktopShown && !result && !tutorial && <LunchNotice market={market} />}
-        {activeDialog === 'loan' && showLoan &&
-          <LoanDialog game={game} send={send} onDismiss={() => setActiveDialog(null)} />}
         {guideOpen && <GuideDialog onDismiss={() => setGuideOpen(false)} />}
         {activeDialog === 'leave' && room && view !== 'MEETING' &&
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
