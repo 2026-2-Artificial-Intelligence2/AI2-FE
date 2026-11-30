@@ -13,12 +13,13 @@ const chartColors = {
   },
 };
 
-export function PriceChart({ candles, seconds, price, name, theme = 'light' }) {
+export function PriceChart({ candles, seconds, price, name, theme = 'light', highlightedNews }) {
   const [view, setView] = useState({ range: 60, end: null });
   const drag = useRef(null);
   const canvas = useRef(null);
   const count = Math.min(view.range, candles.length);
-  const end = Math.max(count, Math.min(view.end ?? candles.length, candles.length));
+  const visibleEnd = Number.isFinite(highlightedNews) ? candles.length : view.end ?? candles.length;
+  const end = Math.max(count, Math.min(visibleEnd, candles.length));
   const points = useMemo(() => candles.slice(end - count, end), [candles, count, end]);
   const historical = end < candles.length;
   const hasPoints = points.length > 0;
@@ -97,6 +98,19 @@ export function PriceChart({ candles, seconds, price, name, theme = 'light' }) {
       ctx.fillStyle = color.labels;
       ctx.fillText('거래량', left, bottom + 27);
 
+      if (Number.isFinite(highlightedNews)) {
+        const index = points.findIndex(point =>
+          point.startSecond <= highlightedNews && highlightedNews < point.startSecond + seconds);
+        if (index >= 0) {
+          const x = left + (index + 0.5) * step;
+          const highlightWidth = Math.max(10, step);
+          ctx.fillStyle = color.up;
+          ctx.globalAlpha = 0.18;
+          ctx.fillRect(x - highlightWidth / 2, top, highlightWidth, bottom - top);
+          ctx.globalAlpha = 1;
+        }
+      }
+
       points.forEach((point, index) => {
         const x = left + (index + 0.5) * step;
         const body = Math.max(1, Math.min(15, step * 0.68));
@@ -123,11 +137,13 @@ export function PriceChart({ candles, seconds, price, name, theme = 'light' }) {
     observer.observe(element);
     draw();
     return () => observer.disconnect();
-  }, [points, price, historical, theme]);
+  }, [points, price, historical, theme, highlightedNews, seconds]);
 
   return <section className="panel market-panel flex min-w-0 flex-col p-4 lg:p-5">
     <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
-      <h3 className="font-bold">가격 차트 <span className="ml-1 text-xs font-normal text-ui-caption">{seconds}초봉</span></h3>
+      <h3 className="font-bold">가격 차트 <span className="ml-1 text-xs font-normal text-ui-caption">{seconds}초봉</span>
+        {Number.isFinite(highlightedNews) && <span className="ml-2 rounded bg-rose-100 px-2 py-1 text-xs text-rose-900 dark:bg-rose-950 dark:text-rose-100">속보 {clock(highlightedNews)}</span>}
+      </h3>
       <div className="segments" aria-label="차트 조작">
         <button type="button" aria-label="이전 봉" onClick={() => pan(end - Math.ceil(count / 3))}><Icon icon={faChevronLeft} /></button>
         <button type="button" aria-label="다음 봉" onClick={() => pan(end + Math.ceil(count / 3))}><Icon icon={faChevronRight} /></button>

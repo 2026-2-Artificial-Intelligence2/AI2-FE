@@ -247,10 +247,12 @@ export function App() {
   }
 
   function tutorialAction(step) {
-    if (tutorial?.step === step && !tutorial.paused) send('TUTORIAL ACTION ' + step);
+    if (tutorial?.step !== step || tutorial.paused) return;
+    if (send('TUTORIAL ACTION ' + step) && step === 'NEWS') setInbox(false);
   }
 
   function returnToMonitor() {
+    if (looking) setDancing(false);
     setLooking(false);
     if (looking) tutorialAction('LOOK');
   }
@@ -283,10 +285,11 @@ export function App() {
     {officeActive && <OfficeViewport office={office} market={market} players={room.room.players}
       micLevels={connected ? game.micLevels : undefined}
       looking={looking} focused={!looking} paused={Boolean(tutorial?.paused && desktopShown)} onReady={setOfficeReady}
-      onReturn={returnToMonitor} onDance={tutorial ? undefined : setDancing} />}
+      onReturn={returnToMonitor} onDance={!tutorial || tutorial.step === 'LOOK' ? setDancing : undefined} />}
     {looking && tutorial?.step === 'LOOK' && <p
       className="pointer-events-none fixed top-4 left-1/2 z-30 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg bg-slate-900/90 px-3 py-2 text-center text-sm text-white">
-      화면을 끌어 둘러보고 모니터 보기로 돌아오세요.
+      화면을 끌어 둘러보세요. <b>춤</b> 버튼<span className="touch-hidden">(스페이스바)</span>을 3초간 누르면 수수료 면제권을 받아요.
+      끝나면 <b>모니터 보기</b>로 돌아오세요.
     </p>}
     {view === 'MEETING' && <Meeting key={game.meetingStarted + ':' + game.meetingCharacter}
       reason={game.meeting} startedAt={game.meetingStarted} character={game.meetingCharacter} />}
@@ -361,9 +364,6 @@ export function App() {
     </main>
     {tutorial?.paused && desktopShown && <TutorialPrompt key={tutorial.step} tutorial={tutorial} connected={connected}
       stockName={name(tutorial.symbol)} realizedWon={market.portfolio.realizedWon} onFinish={endTutorial}
-      onContinue={() => {
-        if (tutorial.step === 'BOSS') setInbox(false);
-        send('TUTORIAL CONTINUE ' + tutorial.step);
-      }} />}
+      onContinue={() => send('TUTORIAL CONTINUE ' + tutorial.step)} />}
   </>;
 }

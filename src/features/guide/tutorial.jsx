@@ -14,7 +14,11 @@ const lessons = {
     details: [{
       title: '지급된 업무 수당',
       target: '#work-paid-reward',
-      text: <>이 금액이 방금 받은 <strong>업무 수당</strong>이에요. 근무 현황에서 누적 업무 수당과 사용 가능 현금도 확인할 수 있어요.</>,
+      text: <>이 금액이 방금 받은 <strong>업무 수당</strong>이에요.</>,
+    }, {
+      title: '근무 현황 확인하기',
+      target: '#work-status',
+      text: <><strong>처리한 업무</strong>는 완료한 건수, <strong>누적 업무 수당</strong>은 지금까지 일해서 받은 돈이에요. <strong>사용 가능 현금</strong>으로 주식을 주문할 수 있어요.</>,
     }],
     text: <>거래하지 않고 <strong>업무 수당</strong>만 모아도 <strong>순자산</strong>을 늘릴 수 있어요.</>,
     action: '주식으로를 눌러 주식 창을 여세요.',
@@ -53,13 +57,18 @@ const lessons = {
   NEWS: {
     title: '속보와 찌라시 비교하기',
     text: <><strong>속보</strong>는 공식 소식을 전해요. 소문과 다른 내용이 나오면 <strong>가격 흐름이 뒤집힐 수 있어요</strong>. 소문이 맞아도 이미 가격에 반영됐을 수 있어요.</>,
-    action: '속보가 뜨면 뉴스 알림함에서 두 소식을 비교하고 현재가를 살펴보세요.',
+    action: '속보가 뜨면 뉴스 알림함에서 두 소식을 비교하세요. 내용을 확인하면 속보 직후 차트를 보여드려요.',
     target: '[aria-label="뉴스 알림함"][aria-expanded]',
   },
   BOSS: {
     title: '부장님이 가까이 오면',
+    details: [{
+      title: '속보 직후 주가 반등',
+      target: '#market .market-chart',
+      text: <>계약이 무산됐다는 찌라시로 주가가 내렸다가, 실제 계약 체결 소식에 <strong>주가가 빠르게 올랐어요</strong>. 차트에서 <strong>속보</strong>로 표시된 가격 움직임을 확인해 보세요.</>,
+    }],
     text: <><strong>발소리와 방향 표시</strong>는 부장님이 가까이 있다는 단서예요. 살펴볼 때 <strong>주식 창을 띄우고 있으면 들킬 수 있어요</strong>.</>,
-    action: '발소리 표시를 본 뒤 업무로를 눌러 돌아가세요.',
+    action: '하단의 발소리 표시를 본 뒤 업무로를 눌러 돌아가세요.',
     target: '#switchView',
   },
   WORK_AGAIN: {
@@ -74,9 +83,10 @@ const lessons = {
     target: '#work-sheet',
   },
   LOOK: {
-    title: '주변 보기',
-    text: <>업무를 제출했다면 잠깐 사무실을 둘러볼 수 있어요. <strong>화면을 끌어</strong> 부장님이 어디 있는지 보고 <strong>모니터 보기</strong>로 돌아오세요.</>,
-    action: '주변 보기를 눌러 사무실을 둘러보세요.',
+    title: '주변 보기와 춤 연습',
+    text: <>업무 뒤에는 <strong>주변 보기</strong>로 사무실을 둘러볼 수 있어요. <strong>3초 동안 춤</strong>을 추면 다음 거래에 쓸 수수료 면제권을 받아요.
+      <span className="mt-2 block">실전에서는 <strong>부장님이 고개를 들거나 가까이 오면 바로 멈추세요.</strong> 들키면 <strong>3만 원 벌금</strong>을 내고, 모아둔 면제권을 잃고, 훈계를 받아요. 연습에서는 안전하게 시도할 수 있어요.</span></>,
+    action: '주변 보기에서 춤을 한 번 연습하거나 바로 모니터로 돌아오세요.',
     target: '#look',
   },
   REOPEN_MARKET: {
@@ -87,7 +97,7 @@ const lessons = {
   },
   SELL: {
     title: '1주 매도하기',
-    text: <><strong>매도는 가진 주식을 파는</strong> 거예요. 주식이 현금으로 바뀌고 받은 돈에서 <strong>수수료가 빠져요</strong>.</>,
+    text: <><strong>매도는 가진 주식을 파는</strong> 거예요. 주식이 현금으로 바뀌고 보통 수령액에서 <strong>수수료</strong>가 빠져요. 면제권이 있으면 이번 수수료는 <strong>0원</strong>이에요.</>,
     action: '매도 탭을 고른 뒤 매도 주문을 눌러 1주를 파세요.',
     target: '.market-order .sell',
   },
@@ -104,6 +114,11 @@ const lessons = {
 
 const steps = Object.keys(lessons);
 const selectorFor = step => lessons[step].target ?? ('[data-tutorial-target="' + step + '"]');
+const pages = steps.flatMap((step, index) => {
+  const { details = [], ...lesson } = lessons[step];
+  return [...details, { ...lesson, target: selectorFor(step) }]
+    .map(page => ({ ...page, step, number: index + 1 }));
+});
 
 export function useTutorialTarget(tutorial, desktopShown) {
   const { step, paused, eventReady } = tutorial ?? {};
@@ -123,29 +138,35 @@ export function useTutorialTarget(tutorial, desktopShown) {
 }
 
 export function TutorialPrompt({ tutorial, connected, stockName, realizedWon, onContinue, onFinish }) {
-  const lesson = lessons[tutorial.step];
-  const done = tutorial.step === 'DONE';
-  const [detailIndex, setDetailIndex] = useState(0);
-  const detail = lesson.details?.[detailIndex];
-  return <TutorialOverlay title={detail?.title ?? lesson.title}
-    selector={done ? undefined : detail?.target ?? selectorFor(tutorial.step)}>
+  const stepStart = pages.findIndex(page => page.step === tutorial.step);
+  const [pageIndex, setPageIndex] = useState(stepStart);
+  const page = pages[pageIndex];
+  const reviewing = page.step !== tutorial.step;
+  const hasNextPage = reviewing || pages[pageIndex + 1]?.step === tutorial.step;
+  const done = page.step === 'DONE';
+  return <TutorialOverlay title={page.title} selector={reviewing || done ? undefined : page.target}>
     <div className="tutorial-coach-body space-y-3 px-4 pb-3">
       <p className="text-xs font-semibold text-ui-secondary">
-        {steps.indexOf(tutorial.step) + 1} / {steps.length} · 게임 시간 정지
+        {page.number} / {steps.length} · {reviewing ? '지난 안내' : '게임 시간 정지'}
       </p>
-      <p className="text-sm leading-relaxed">{detail?.text ?? lesson.text}</p>
-      {tutorial.step === 'SELECT_STOCK' && !detail && <p className="text-sm">연습 종목 <b>{stockName}</b></p>}
+      <p className="text-sm leading-relaxed">{page.text}</p>
+      {page.step === 'SELECT_STOCK' && page.action && <p className="text-sm">연습 종목 <b>{stockName}</b></p>}
       {done && <p className="text-sm">이번 거래의 확정 손익 <b>{signed(realizedWon, won)}</b></p>}
-      {!detail && lesson.action && <p className="rounded-lg bg-ui-subtle p-3 text-base leading-snug font-bold">{lesson.action}</p>}
+      {page.action && <p className="rounded-lg bg-ui-subtle p-3 text-base leading-snug font-bold">{page.action}</p>}
+      {reviewing && <button type="button" className="control min-h-11" onClick={() => setPageIndex(stepStart)}>
+        현재 안내로 돌아가기
+      </button>}
       {!connected && <p role="status" className="text-sm text-ui-secondary">서버에 다시 연결하는 중이에요.</p>}
     </div>
     <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-ui-border px-4 py-3">
-      <button type="button" className="control min-h-11" disabled={!connected} onClick={() => onFinish(done)}>
+      <button type="button" className="control mr-auto min-h-11" disabled={pageIndex === 0}
+        onClick={() => setPageIndex(index => index - 1)}>이전</button>
+      {!reviewing && <button type="button" className="control min-h-11" disabled={!connected} onClick={() => onFinish(done)}>
         {done ? '전체 도움말' : '연습 종료'}
-      </button>
-      <button type="button" className="primary-action min-h-11 rounded-lg px-4 text-sm font-bold" disabled={!connected}
-        onClick={done ? () => onFinish() : detail ? () => setDetailIndex(index => index + 1) : onContinue}>
-        {done ? '시작 화면으로' : detail ? '다음' : '확인'}
+      </button>}
+      <button type="button" className="primary-action min-h-11 rounded-lg px-4 text-sm font-bold" disabled={!hasNextPage && !connected}
+        onClick={hasNextPage ? () => setPageIndex(index => index + 1) : done ? () => onFinish() : onContinue}>
+        {hasNextPage ? '다음' : done ? '시작 화면으로' : '확인'}
       </button>
     </div>
   </TutorialOverlay>;
