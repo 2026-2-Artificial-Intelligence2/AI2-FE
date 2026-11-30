@@ -15,8 +15,19 @@ const proxy = {
 // Vite는 모르는 주소로 들어온 접속을 막는다. Cloudflare 터널 주소(https://….trycloudflare.com)는 받아 준다.
 const allowedHosts = ['.trycloudflare.com'];
 
+// 빌드마다 다른 번호. 화면에 심고 version.json으로도 내보내, 열려 있던 화면이 새 버전이 나온 것을 알아챈다.
+const buildId = new Date().toISOString();
+const versionFile = {
+  name: 'version-file',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: buildId }) });
+  }
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), versionFile],
+  define: { __BUILD_ID__: JSON.stringify(buildId) },
   server: {
     host: '127.0.0.1',
     port: 5173,

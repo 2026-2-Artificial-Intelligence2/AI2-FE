@@ -24,6 +24,7 @@ import { Messenger } from '../features/messenger/messenger.jsx';
 import { Meeting } from '../features/meeting/meeting.jsx';
 import { Notifications } from './notifications.jsx';
 import { SiteFooter } from './site-footer.jsx';
+import { useNewVersion } from './use-new-version.js';
 import { WorkAlerts } from '../features/work/work-alerts.jsx';
 import { OfficeViewport } from '../features/office/office-viewport.jsx';
 import { KeyHint, useShortcuts } from '../shared/ui/shortcuts.jsx';
@@ -31,7 +32,9 @@ import { KeyHint, useShortcuts } from '../shared/ui/shortcuts.jsx';
 const headerControl = 'control min-h-11 shrink-0 whitespace-nowrap px-2.5 sm:min-h-0 sm:px-3';
 
 export function App() {
-  const { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals, maintenance } = useGame();
+  const { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals, maintenance, updateFinished,
+    dismissUpdateFinished } = useGame();
+  const newVersion = useNewVersion();
   const { theme, toggleTheme } = useTheme();
   const [inbox, setInbox] = useState(false);
   const [activeDialog, setActiveDialog] = useState(null);
@@ -334,6 +337,15 @@ export function App() {
             <span className="hidden items-center gap-2 sm:flex">{utilityButtons}</span>
           </div>}
         </header>
+        {newVersion && <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-950 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">
+          <span>새 버전이 나왔어요. 새로고침하면 바뀌어요{room?.room?.startedAt && !result ? ' (진행 중인 판은 그대로 이어져요)' : ''}.</span>
+          <button type="button" className="primary-action ml-auto rounded-md px-3 py-1 font-bold" onClick={() => location.reload()}>새로고침</button>
+        </div>}
+        {updateFinished && !maintenance && <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100">
+          <span>업데이트가 끝났어요. 새 방을 만들 수 있어요.</span>
+          <button type="button" className="ml-auto rounded-md border border-emerald-300 px-2.5 py-0.5 text-xs dark:border-emerald-700"
+            onClick={dismissUpdateFinished}>닫기</button>
+        </div>}
         {maintenance && <div role="status" className="rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
           {maintenance}
         </div>}
