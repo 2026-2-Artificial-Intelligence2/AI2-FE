@@ -55,7 +55,6 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const feeBps = waivers > 0 ? 0 : game.feeBps;
   const buy = side === 'BUY';
   const recoveryLoan = desk?.balance.loanRepayWon > 0;
-  const blockedBuy = buy && recoveryLoan && game.stocks.some(stock => stock.id === symbol && stock.underlying);
   const cash = BigInt(desk?.balance.cashWon ?? 0);
   const locked = orders.filter(order => order.symbol === symbol && order.side === '매도')
     .reduce((sum, order) => sum + order.quantity, 0);
@@ -73,10 +72,9 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const value = useAll ? allValue : positive(cashOrder ? amount : quantity);
   const quote = estimate({ pool: market.pools[symbol], buy, mode, value, limit: positive(limit),
     feeBps, cash, available, leverage: multiple, position });
-  const error = blockedBuy ? '재기 대출을 받은 판에서는 이 종목을 매수할 수 없어요.'
-    : quote.error ?? game.actionErrors['ORDER:' + symbol]?.message;
+  const error = quote.error ?? game.actionErrors['ORDER:' + symbol]?.message;
   const expectedSide = market.tutorial?.step === 'SELL' ? 'SELL' : 'BUY';
-  const submitDisabled = !active || !connected || !desk || blockedBuy || !quote.quantity || Boolean(quote.error) ||
+  const submitDisabled = !active || !connected || !desk || !quote.quantity || Boolean(quote.error) ||
     (practice && side !== expectedSide);
 
   function selectSide(next) {
@@ -178,7 +176,8 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
         </p>}
       </div>
       <p role="status" className={`my-2 min-h-8 shrink-0 text-xs ${error ? 'text-rose-700 dark:text-rose-300' : 'text-ui-secondary'}`}>
-        {error ?? '체결 금액은 시세에 따라 달라질 수 있습니다.'}
+        {error ?? (buy && recoveryLoan ? '재기 대출 이용 중에는 현금으로만 매수할 수 있어요.'
+          : '체결 금액은 시세에 따라 달라질 수 있습니다.')}
       </p>
       <button className={`w-full shrink-0 rounded-lg px-3 py-2.5 font-bold text-white ${buy
         ? 'bg-rose-700 dark:bg-ui-desktop dark:text-[var(--dark-up)] dark:ring-1 dark:ring-inset dark:ring-ui-input dark:hover:ring-[var(--dark-up)]'
