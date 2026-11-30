@@ -49,7 +49,7 @@ export function Entry({ onGuide, onTutorial, connected, send, status, account, a
         <div className='entry-controls space-y-5'>
           <div>
             <h2 id='entry-title' className='text-3xl font-extrabold tracking-tight'>사무실 입장</h2>
-            <p className='mt-2 text-sm leading-relaxed text-ui-secondary'>업무를 처리하고, 부장님 몰래 주식을 사고팔아 퇴근 전까지 순자산을 늘려보세요. 혼자 연습하거나 친구 2~4명과 브라우저에서 함께 할 수 있어요.</p>
+            <p className='mt-2 text-sm leading-relaxed text-ui-secondary'>부장님 몰래 주식을 사고팔아 퇴근 전까지 순자산을 늘려보세요. 친구들과 브라우저에서 함께 할 수 있어요.</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
               <button type="button" className="primary-action min-h-11 rounded-lg px-4 text-sm font-bold"
                 disabled={!connected} onClick={onTutorial}>{startingSolo ? '출근하는 중…' : '튜토리얼 시작'}</button>
