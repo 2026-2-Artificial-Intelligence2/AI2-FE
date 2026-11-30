@@ -135,7 +135,7 @@ export function TutorialHint({ tutorial, inbox, officeReady, connected, onAction
     <p className="min-w-0 flex-1">
       {unavailable ? '이 브라우저에서 3D 사무실을 열 수 없어요.' : lesson.action}
     </p>
-    {reading && tutorial.eventReady && <button type="button" className="primary-action min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold disabled:opacity-50"
+    {reading && tutorial.eventReady && <button type="button" className="primary-action hidden min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold disabled:opacity-50 desktop-notifications:inline-flex desktop-notifications:items-center"
       disabled={!connected || !inbox} onClick={onAction}>내용 확인 완료</button>}
     {unavailable && <button type="button" className="primary-action min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold disabled:opacity-50"
       disabled={!connected} onClick={onAction}>다음 단계</button>}

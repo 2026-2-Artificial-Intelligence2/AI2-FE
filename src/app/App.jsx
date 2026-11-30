@@ -331,11 +331,11 @@ export function App() {
         </header>
         {tutorial && !tutorial.paused && <TutorialHint tutorial={tutorial} inbox={inbox} officeReady={officeReady}
           connected={connected} onAction={() => tutorialAction(tutorial.step)} />}
-        {computer && desktopShown && <>
-          <BossNearby market={market} />
-          <Notifications game={game} inbox={inbox} toggleInbox={toggleInbox}
-            messengerOpen={messengerOpen} openMessenger={openMessenger} lastChat={lastChat} lastNews={lastNews} dismissNews={dismissNews} />
-        </>}
+        {computer && desktopShown && <Notifications game={game} inbox={inbox} toggleInbox={toggleInbox}
+          messengerOpen={messengerOpen} openMessenger={openMessenger} lastChat={lastChat} lastNews={lastNews} dismissNews={dismissNews}
+          nearby={<BossNearby market={market} />}
+          onConfirmNews={!tutorial?.paused && tutorial?.eventReady && ['RUMOR', 'NEWS'].includes(tutorial.step)
+            ? () => tutorialAction(tutorial.step) : undefined} />}
         {room && !startingSolo && !inLobby && (game.status || actionErrors.VIEW || actionErrors.GENERAL || (!activeDialog && game.notice)) &&
           <div role="status" className="panel px-4 py-3 text-sm text-ui-secondary">
             {game.status || actionErrors.VIEW?.message || actionErrors.GENERAL?.message || game.notice?.message}
