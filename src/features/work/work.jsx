@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { clock, number, won } from '../../shared/format.js';
 import { KeyHint } from '../../shared/ui/shortcuts.jsx';
-import { RecoveryLoan } from './recovery-loan.jsx';
+import { LoanControls } from './loan-controls.jsx';
 import { Icon, faEnvelope, faFileSignature, faReceipt, faTable, faUserTie } from '../../shared/ui/icon.jsx';
 
 const kinds = {
@@ -352,7 +352,7 @@ export function Work({ game, visible, active, send, gauges }) {
               {streak >= 2 ? '다음 건 보너스 +' + won(Math.min(3, streak - 1) * 1000) : '3번째부터 보너스'}{streak >= 4 && ' · 어려운 업무'}
             </span></dd></div>
         </dl>
-        <div className="mt-3 empty:hidden"><RecoveryLoan game={game} active={active} send={send} /></div>
+        <div className="mt-3 flex flex-wrap gap-2 empty:hidden"><LoanControls game={game} active={active} send={send} /></div>
         {goals.length > 0 && <GoalLadder goals={goals} completed={balance.completedTasks}
           wrongPercent={wrongPercent} skipped={skipped} />}
         {tips.length > 0 && <section className="mt-4" aria-labelledby="tip-title">

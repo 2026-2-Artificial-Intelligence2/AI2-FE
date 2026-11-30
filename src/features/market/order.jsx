@@ -54,14 +54,14 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const waivers = market.dance?.waivers ?? 0;
   const feeBps = waivers > 0 ? 0 : game.feeBps;
   const buy = side === 'BUY';
-  const recoveryLoan = desk?.balance.loanRepayWon > 0;
+  const loanActive = desk?.balance.loanRepayWon > 0 || desk?.balance.cashLoanRepayWon > 0;
   const cash = BigInt(desk?.balance.cashWon ?? 0);
   const locked = orders.filter(order => order.symbol === symbol && order.side === '매도')
     .reduce((sum, order) => sum + order.quantity, 0);
   const available = BigInt(Math.max(0, (market.holdings[symbol] ?? 0) - locked));
   const position = market.portfolio.positions[symbol];
   const limitOrder = mode === 'LIMIT', cashOrder = mode === 'AMOUNT' && buy;
-  const multiple = buy && !limitOrder && !recoveryLoan && margin?.leverages.includes(leverage) ? leverage : 1;
+  const multiple = buy && !limitOrder && !loanActive && margin?.leverages.includes(leverage) ? leverage : 1;
   const useAll = all && !limitOrder;
   const spendable = cash > 0n ? cash : 0n;
   const maxBuy = useAll && buy && !cashOrder
@@ -117,7 +117,7 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
               <option value="LIMIT">지정가</option>
             </select>
           </label>
-          {buy && !limitOrder && !recoveryLoan && margin?.leverages.length > 0 && <label className="block min-w-0 text-xs font-semibold">매수 방식
+          {buy && !limitOrder && !loanActive && margin?.leverages.length > 0 && <label className="block min-w-0 text-xs font-semibold">매수 방식
             <select className="field mt-1 w-full px-2" value={multiple} onChange={event => setLeverage(Number(event.target.value))}>
               <option value="1">현금</option>
               {margin.leverages.map(value => <option key={value} value={value}>신용 {value}배</option>)}
@@ -176,7 +176,7 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
         </p>}
       </div>
       <p role="status" className={`my-2 min-h-8 shrink-0 text-xs ${error ? 'text-rose-700 dark:text-rose-300' : 'text-ui-secondary'}`}>
-        {error ?? (buy && recoveryLoan ? '재기 대출 이용 중에는 현금으로만 매수할 수 있어요.'
+        {error ?? (buy && loanActive ? '대출 이용 중에는 현금으로만 매수할 수 있어요.'
           : '체결 금액은 시세에 따라 달라질 수 있습니다.')}
       </p>
       <button className={`w-full shrink-0 rounded-lg px-3 py-2.5 font-bold text-white ${buy
