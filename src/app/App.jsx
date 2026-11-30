@@ -23,6 +23,7 @@ import { LoanDialog } from '../features/loan/loan-dialog.jsx';
 import { Messenger } from '../features/messenger/messenger.jsx';
 import { Meeting } from '../features/meeting/meeting.jsx';
 import { Notifications } from './notifications.jsx';
+import { SiteFooter } from './site-footer.jsx';
 import { OfficeViewport } from '../features/office/office-viewport.jsx';
 import { KeyHint, useShortcuts } from '../shared/ui/shortcuts.jsx';
 
@@ -363,6 +364,7 @@ export function App() {
         {guideOpen && <GuideDialog onDismiss={() => setGuideOpen(false)} />}
         {activeDialog === 'leave' && room && view !== 'MEETING' &&
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
+        {(!room || startingSolo || inLobby || result) && <SiteFooter onGuide={() => setGuideOpen(true)} />}
       </div>
     </main>
     {tutorial?.paused && desktopShown && <TutorialPrompt key={tutorial.step} tutorial={tutorial} connected={connected}
