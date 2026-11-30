@@ -377,7 +377,8 @@ export function App() {
         {!inLobby && messenger}
         {computer && desktopShown && !result && !tutorial && <LunchNotice market={market} />}
         {guideOpen && <GuideDialog onDismiss={() => setGuideOpen(false)} />}
-        {announcementsOpen && <AnnouncementsDialog onDismiss={() => setAnnouncementsOpen(false)} />}
+        {announcementsOpen && <AnnouncementsDialog items={game.announcements} connected={connected}
+          error={actionErrors.ANNOUNCEMENTS?.message} send={send} onDismiss={() => setAnnouncementsOpen(false)} />}
         {activeDialog === 'leave' && room && view !== 'MEETING' &&
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
         {footerVisible && <SiteFooter onGuide={() => setGuideOpen(true)} />}
