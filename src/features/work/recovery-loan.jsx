@@ -38,8 +38,8 @@ export function RecoveryLoan({ game, active, send }) {
     {active && amount !== null && <Dialog id="recovery-loan-dialog" title="재기 대출" pending={pending} onDismiss={dismiss}>
       <form className="space-y-4 p-5" onSubmit={submit}>
         <p className="text-sm leading-relaxed text-ui-secondary">
-          한 판에 한 번 받을 수 있어요. 퇴근 때 이자 없이 원금만 갚아요. 대출을 받으면 퇴근 전까지
-          일반 종목만 현금으로 살 수 있고, 걸어 둔 레버리지·인버스 매수 주문은 취소돼요.
+          한 판에 한 번 받을 수 있어요. 퇴근 때 이자 없이 원금만 갚아요. 대출을 받으면 이번 판에는
+          현금으로만 매수할 수 있어요. 레버리지·인버스 상품도 현금으로 살 수 있어요.
         </p>
         <p className="text-sm">현재 대출 가능액 <strong>{won(available)}</strong></p>
         <label className="block text-sm font-semibold">신청 금액 (원)
