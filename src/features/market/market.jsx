@@ -230,7 +230,8 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
           </header>
           <div className="market-grid grid items-start gap-3">
             <div className="market-chart min-w-0"><PriceChart key={symbol} candles={series}
-              seconds={game.candleSeconds ?? 10} theme={theme} price={price} name={name(symbol)} /></div>
+              seconds={game.candleSeconds ?? 10} theme={theme} price={price} name={name(symbol)}
+              highlightedNews={tutorial?.step === 'BOSS' && tutorial.paused ? market.newsSecond : undefined} /></div>
             <Book book={market.books?.[symbol]} onPrice={value => {
               if (!tutorial) { setLimit(String(value)); setMode('LIMIT'); }
             }} />

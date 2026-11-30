@@ -158,7 +158,7 @@ export function Work({ game, visible, active, send, gauges, loanAction }) {
       {visible && gauges}
     </header>
     <div className="grid md:grid-cols-[13rem_minmax(0,1fr)]">
-      <aside className="border-b border-ui-border bg-ui-subtle px-4 py-4 md:border-r md:border-b-0 sm:px-6">
+      <aside id="work-status" className="border-b border-ui-border bg-ui-subtle px-4 py-4 md:border-r md:border-b-0 sm:px-6">
         <h3 className="mb-3 text-sm font-bold">근무 현황</h3>
         <dl id="balance" className="grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3 md:grid-cols-1">
           <div><dt className="text-ui-secondary">처리한 업무</dt><dd className="mt-1 font-semibold">{balance.completedTasks}건</dd></div>
