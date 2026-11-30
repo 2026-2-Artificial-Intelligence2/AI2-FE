@@ -8,6 +8,7 @@ import { BossLine } from './boss-line.jsx';
 import { LunchClock, LunchNotice } from './lunch-notice.jsx';
 import { Icon, faCircleQuestion, faClock } from '../shared/ui/icon.jsx';
 import { GuideDialog } from '../features/guide/guide-dialog.jsx';
+import { AnnouncementsDialog } from './announcements-dialog.jsx';
 import { TutorialHint, TutorialPrompt, useTutorialTarget } from '../features/guide/tutorial.jsx';
 import { BossNearby } from './boss-nearby.jsx';
 import { GameGauges } from './game-gauges.jsx';
@@ -38,6 +39,7 @@ export function App() {
   const [inbox, setInbox] = useState(false);
   const [activeDialog, setActiveDialog] = useState(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [announcementsOpen, setAnnouncementsOpen] = useState(false);
   const [conversation, setConversation] = useState('ALL');
   const [lobbyMessenger, setLobbyMessenger] = useState(false);
   const [underMessenger, setUnderMessenger] = useState('WORK');
@@ -302,7 +304,12 @@ export function App() {
           {computer && desktopShown && !result && <BossLine boss={market?.boss} />}
           <div className="flex items-center gap-2 text-sm sm:ml-auto">
             {/* 방 안에서는 설정을 나가기 왼쪽에 둔다(자주 누르지 않으니 끝으로). */}
-            {(!room || startingSolo) && <>{helpButton}<SettingsPanel theme={theme} onToggleTheme={toggleTheme} /></>}
+            {(!room || startingSolo) && <>
+              {helpButton}
+              <button type="button" className={headerControl} aria-haspopup="dialog"
+                onClick={() => setAnnouncementsOpen(true)}>공지</button>
+              <SettingsPanel theme={theme} onToggleTheme={toggleTheme} />
+            </>}
             {room && !solo && <VoicePanel voice={voice} connected={connected} serverError={actionErrors.VOICE?.message} />}
             {/* 휴대폰: 도움말·설정·나가기를 제목 줄에 둔다(아래 줄은 시간·화면 전환 버튼만, 넘치면 줄바꿈). */}
             {room && !startingSolo && <span className="flex items-center gap-1.5 sm:hidden">{utilityButtons}</span>}
@@ -370,6 +377,7 @@ export function App() {
         {!inLobby && messenger}
         {computer && desktopShown && !result && !tutorial && <LunchNotice market={market} />}
         {guideOpen && <GuideDialog onDismiss={() => setGuideOpen(false)} />}
+        {announcementsOpen && <AnnouncementsDialog onDismiss={() => setAnnouncementsOpen(false)} />}
         {activeDialog === 'leave' && room && view !== 'MEETING' &&
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
         {footerVisible && <SiteFooter onGuide={() => setGuideOpen(true)} />}
