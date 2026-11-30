@@ -13,12 +13,12 @@ export function WorkAlerts({ desk, second, connected, send }) {
   const chip = 'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm';
   return <div className="space-y-2" role="status" aria-live="polite">
     {urgentLeft !== null && <p className={chip + ' border-rose-300 bg-rose-50 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-100'}>
-      <span className="font-bold"><Icon icon={faBolt} /> 긴급 업무 {urgentLeft}초</span>
+      <span className="font-bold"><Icon icon={faBolt} /> 부장님: "급한 건이야!" 긴급 업무 {urgentLeft}초</span>
       <span>끝내면 수당 2배</span>
       <span className="font-semibold">놓치면 업무 게이지 +15</span>
     </p>}
     {offerLeft !== null && <div className={chip + ' border-violet-300 bg-violet-50 text-violet-950 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100'}>
-      <span className="font-bold"><Icon icon={faUserTie} /> 특명 업무 제안 · {offerLeft}초 안에 고르기</span>
+      <span className="font-bold"><Icon icon={faUserTie} /> 부장님: "자네, 특명이야." {offerLeft}초 안에 고르기</span>
       <span>90초 안에 풀면 {won(desk.missionRewardWon)} + 기밀 정보</span>
       <span className="font-semibold">받고 못 풀면 감봉 {won(desk.missionFineWon)} · 게이지 +25</span>
       <span className="ml-auto flex gap-2">

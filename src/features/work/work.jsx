@@ -288,6 +288,36 @@ function WorkForm({ task, connected, lunch, active, workError, send }) {
   </form>;
 }
 
+// 성과급 단계: 한 번에 다 보여 주지 않고, 지금 채운 단계(받을 금액)와 다음 단계 하나만 보여 준다.
+function GoalLadder({ goals, completed, wrongPercent, skipped }) {
+  const reached = [];
+  for (const goal of goals) {
+    if (!goal.met) break;
+    reached.push(goal);
+  }
+  const next = goals[reached.length];
+  const earned = reached.reduce((sum, goal) => sum + goal.bonusWon, 0);
+  return <section className="mt-4" aria-labelledby="goal-title">
+    <h3 id="goal-title" className="text-sm font-bold">성과급</h3>
+    {reached.length > 0 && <p className="mt-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100">
+      ✓ {reached.map(goal => goal.name).join(' · ')} 달성 · 퇴근 때 {won(earned)}
+    </p>}
+    {next ? <div className="mt-1.5 rounded-md border border-ui-border px-2.5 py-1.5 text-xs">
+      <span className="flex items-baseline justify-between gap-2 font-semibold">
+        <span>{reached.length > 0 ? '다음: ' : ''}{next.name} · {number(Math.min(completed, next.tasks))}/{next.tasks}건</span>
+        <span className="tabular-nums">+{won(next.bonusWon)}</span>
+      </span>
+      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-ui-track" aria-hidden="true">
+        <span className="block h-full rounded-full bg-indigo-500" style={{ width: Math.min(100, completed * 100 / next.tasks) + '%' }} />
+      </span>
+      {(next.maxWrongPercent >= 0 || next.flawless) && <span className="mt-1 block text-ui-secondary">
+        {next.maxWrongPercent >= 0 && '틀린 업무 ' + next.maxWrongPercent + '% 이하(지금 ' + wrongPercent + '%)'}
+        {next.flawless && ' · 건너뛰기·긴급 놓침·특명 실패 없음' + (skipped > 0 ? '(건너뜀 ' + skipped + ')' : '')}
+      </span>}
+    </div> : <p className="mt-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">모든 단계를 채웠어요!</p>}
+  </section>;
+}
+
 export function Work({ game, visible, active, send, gauges, loanAction }) {
   const { desk, market, connected, workError, workCompletion } = game;
   const { balance, task, rewardWon, baseRewardWon, streak = 0, wrongAnswers = 0, goals = [], wrongTasks = 0, skipped = 0,
@@ -322,23 +352,8 @@ export function Work({ game, visible, active, send, gauges, loanAction }) {
               {streak >= 2 ? '다음 건 보너스 +' + won(Math.min(3, streak - 1) * 1000) : '3번째부터 보너스'}{streak >= 4 && ' · 어려운 업무'}
             </span></dd></div>
         </dl>
-        {goals.length > 0 && <section className="mt-4" aria-labelledby="goal-title">
-          <h3 id="goal-title" className="text-sm font-bold">성과급 단계 <span className="font-normal text-ui-secondary">· 퇴근 때 채운 단계를 모두 받아요</span></h3>
-          <p className="mt-1 text-xs text-ui-secondary">지금 {number(balance.completedTasks)}건 · 틀린 업무 {wrongTasks}건({wrongPercent}%){skipped > 0 && ' · 건너뜀 ' + skipped}</p>
-          <ol className="mt-2 space-y-1.5">
-            {goals.map(goal => <li key={goal.name} className={'rounded-md border px-2.5 py-1.5 text-xs ' + (goal.met
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100'
-              : 'border-ui-border')}>
-              <span className="flex items-baseline justify-between gap-2 font-semibold">
-                <span>{goal.met ? '✓ ' : ''}{goal.name} · {goal.tasks}건</span><span className="tabular-nums">{won(goal.bonusWon)}</span>
-              </span>
-              {(goal.maxWrongPercent >= 0 || goal.flawless) && <span className="block text-ui-secondary">
-                {goal.maxWrongPercent >= 0 && '틀린 업무 ' + goal.maxWrongPercent + '% 이하'}
-                {goal.flawless && ' · 건너뛰기·긴급·특명 실패 없음'}
-              </span>}
-            </li>)}
-          </ol>
-        </section>}
+        {goals.length > 0 && <GoalLadder goals={goals} completed={balance.completedTasks}
+          wrongPercent={wrongPercent} skipped={skipped} />}
         {tips.length > 0 && <section className="mt-4" aria-labelledby="tip-title">
           <h3 id="tip-title" className="text-sm font-bold">받은 기밀 정보</h3>
           <ul className="mt-2 space-y-1.5 text-xs">{tips.map((tip, index) => <li key={index}
