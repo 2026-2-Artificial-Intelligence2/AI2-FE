@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { footsteps, cough } from '../shared/audio/spatial-audio.js';
 import { STAFF, staffAtSeat } from '../shared/scene/office-seats.js';
 import { createSoundCues } from './game-sounds.js';
-import { readNickname, saveNickname } from '../shared/local-profile.js';
+import { deviceKey, readNickname, saveNickname } from '../shared/local-profile.js';
 
 const seatKey = 'officeStockSeat';
 const initial = {
@@ -172,6 +172,8 @@ function reduce(game, message, receivedAt) {
 }
 
 export function useGame() {
+  // 서버 점검 공지(문구 또는 null). 방이 바뀌어도 남아야 해서 게임 상태와 따로 둔다.
+  const [maintenance, setMaintenance] = useState(null);
   const [game, setGame] = useState(initial);
   const socket = useRef(null);
   const office = useRef(null);
@@ -267,6 +269,13 @@ export function useGame() {
         }
         if (message.type === 'hello') {
           requestIds.current = message.requestIds === true;
+          setMaintenance(message.maintenance ?? null);
+          // 기기 열쇠: 서버가 받는다고 할 때만 보낸다. 서버에는 해시와 꼬리표(이름#1234)만 남는다.
+          if (message.device === true) connection.send('DEVICE ' + deviceKey());
+          return;
+        }
+        if (message.type === 'maintenance') {
+          setMaintenance(message.message ?? null);
           return;
         }
         if (message.type === 'ack') {
@@ -416,5 +425,5 @@ export function useGame() {
     };
   }, [send]);
 
-  return { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals };
+  return { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals, maintenance };
 }

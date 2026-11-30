@@ -29,7 +29,7 @@ import { KeyHint, useShortcuts } from '../shared/ui/shortcuts.jsx';
 const headerControl = 'control min-h-11 shrink-0 whitespace-nowrap px-2.5 sm:min-h-0 sm:px-3';
 
 export function App() {
-  const { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals } = useGame();
+  const { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals, maintenance } = useGame();
   const { theme, toggleTheme } = useTheme();
   const [inbox, setInbox] = useState(false);
   const [activeDialog, setActiveDialog] = useState(null);
@@ -332,6 +332,9 @@ export function App() {
             <span className="hidden items-center gap-2 sm:flex">{utilityButtons}</span>
           </div>}
         </header>
+        {maintenance && <div role="status" className="rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
+          {maintenance}
+        </div>}
         {tutorial && !tutorial.paused && <TutorialHint tutorial={tutorial} officeReady={officeReady}
           connected={connected} onAction={() => tutorialAction(tutorial.step)} />}
         {computer && desktopShown && <Notifications game={game} inbox={inbox} toggleInbox={toggleInbox}
