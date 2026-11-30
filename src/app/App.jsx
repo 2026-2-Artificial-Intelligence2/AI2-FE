@@ -286,6 +286,8 @@ export function App() {
       onClick={() => setActiveDialog('leave')}>나가기</button>
   </>;
 
+  const footerVisible = !room || startingSolo || Boolean(result);
+
   return <>
     {officeActive && <OfficeViewport office={office} market={market} players={room.room.players}
       micLevels={connected ? game.micLevels : undefined}
@@ -300,7 +302,8 @@ export function App() {
       reason={game.meeting} startedAt={game.meetingStarted} character={game.meetingCharacter} />}
     <main inert={!desktopInteractive} data-monitor={desktopShown}
       className={(officeActive ? 'game-desktop ' : '') + 'min-h-screen'}>
-      <div className="mx-auto max-w-[1520px] space-y-4 px-4 py-5 sm:px-7">
+      <div className={'mx-auto max-w-[1520px] space-y-4 px-4 py-5 sm:px-7'
+        + (footerVisible ? ' flex min-h-dvh flex-col' : '')}>
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-ui-border pb-4 sm:flex sm:flex-wrap">
           <h1 className="text-lg font-extrabold tracking-tight">부장님 몰래</h1>
           {computer && desktopShown && !result && <BossLine boss={market?.boss} />}
@@ -378,7 +381,7 @@ export function App() {
         {guideOpen && <GuideDialog onDismiss={() => setGuideOpen(false)} />}
         {activeDialog === 'leave' && room && view !== 'MEETING' &&
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
-        {(!room || startingSolo || inLobby || result) && <SiteFooter onGuide={() => setGuideOpen(true)} />}
+        {footerVisible && <SiteFooter onGuide={() => setGuideOpen(true)} />}
       </div>
     </main>
     {tutorial?.paused && desktopShown && <TutorialPrompt key={tutorial.step} tutorial={tutorial} connected={connected}
