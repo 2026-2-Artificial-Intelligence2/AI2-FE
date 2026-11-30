@@ -62,7 +62,7 @@ function TradeProfit({ trade, buying, price, feeBps = 0 }) {
   </span>;
 }
 
-function Account({ game, name, active, send, onSelect, current, news }) {
+function Account({ game, name, active, send, onSelect, current, news, tutorialStep, onTutorialAction }) {
   // 줄 아무 데나 누르면 그 종목 화면(호가·주문)으로 바로 간다: 보유 종목을 빨리 팔 수 있게.
   const stockLink = symbol => <span className="font-semibold">{name(symbol)}</span>;
   let symbols = [];
@@ -108,6 +108,7 @@ function Account({ game, name, active, send, onSelect, current, news }) {
   return <section className="panel p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="segments" aria-label="내 계좌">{tabNames.map((label, index) => <button key={label} aria-pressed={tab === label}
+        data-tutorial-target={index === 0 ? 'HOLDINGS' : index === 2 ? 'TRADES' : undefined}
         aria-keyshortcuts={String(index + 1)} onClick={() => setTab(label)}>{label}
         {counts[index] > 0 && <span className="ml-1 text-xs tabular-nums opacity-60">{counts[index]}</span>} <KeyHint>{index + 1}</KeyHint></button>)}</div>
       <p className="text-sm text-ui-secondary">평가 손익 <b className={movement(openProfit)}>{signed(openProfit, won)}</b>
@@ -129,6 +130,9 @@ function Account({ game, name, active, send, onSelect, current, news }) {
           : <tr><td colSpan={headings.length} className="text-ui-caption">내역이 없습니다.</td></tr>}</tbody>
       </table>
     </div>}
+    {((tutorialStep === 'HOLDINGS' && tab === tabNames[0]) || (tutorialStep === 'TRADES' && tab === tabNames[2])) &&
+      <button type="button" className="control mt-3 min-h-11" disabled={!game.connected}
+        onClick={() => onTutorialAction(tutorialStep)}>{tutorialStep === 'HOLDINGS' ? '보유 수량 확인 완료' : '손익 확인 완료'}</button>}
   </section>;
 }
 
@@ -146,7 +150,7 @@ function NewsList({ news, name }) {
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Market({ visible, active, game, name, send, gauges, loanAction, theme }) {
+export function Market({ visible, active, game, name, send, gauges, loanAction, theme, tutorial, onTutorialAction }) {
   const [selected, setSelected] = useState('');
   const [sortBy, setSortBy] = useState('rate');
   const frame = useRef(null);
@@ -171,7 +175,7 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
     }
     return a.label.localeCompare(b.label, 'ko-KR') || a.id.localeCompare(b.id);
   });
-  const selectedStock = listedStocks.find(({ id }) => id === selected) ?? listedStocks[0];
+  const selectedStock = listedStocks.find(({ id }) => id === (tutorial?.symbol || selected)) ?? listedStocks[0];
   const symbol = selectedStock?.id;
 
   useEffect(() => {
@@ -227,11 +231,14 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
           <div className="market-grid grid items-start gap-3">
             <div className="market-chart min-w-0"><PriceChart key={symbol} candles={series}
               seconds={game.candleSeconds ?? 10} theme={theme} price={price} name={name(symbol)} /></div>
-            <Book book={market.books?.[symbol]} onPrice={value => { setLimit(String(value)); setMode('LIMIT'); }} />
+            <Book book={market.books?.[symbol]} onPrice={value => {
+              if (!tutorial) { setLimit(String(value)); setMode('LIMIT'); }
+            }} />
             <Order key={symbol} game={game} symbol={symbol} mode={mode} setMode={setMode} limit={limit} setLimit={setLimit}
-              name={name} active={active} send={send} />
+              name={name} active={active && (!tutorial || ['BUY', 'SELL'].includes(tutorial.step))} send={send} practice={Boolean(tutorial)} />
           </div>
-          <Account game={game} name={name} active={active} send={send} onSelect={open} current={symbol} news={news} />
+          <Account game={game} name={name} active={active} send={send} onSelect={open} current={symbol} news={news}
+            tutorialStep={tutorial?.step} onTutorialAction={onTutorialAction} />
           <Community posts={game.posts ?? []} now={market.second ?? 0} symbol={symbol} name={name}
             scope={postScope} setScope={setPostScope} />
         </div>
@@ -246,9 +253,10 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
           </div>
           <ul className="max-h-72 overflow-y-auto min-[900px]:max-h-[70vh]">
             {listedStocks.map(({ id, label, subtitle, price: latest, rate }) =>
-              <li key={id}><button type="button" aria-pressed={id === symbol}
+              <li key={id}><button type="button" aria-pressed={id === symbol} disabled={Boolean(tutorial && id !== tutorial.symbol)}
+                data-tutorial-target={tutorial?.symbol === id ? 'SELECT_STOCK' : undefined}
                 className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-md px-2 py-2 text-left text-xs hover:bg-ui-muted aria-pressed:bg-blue-50 dark:aria-pressed:bg-[var(--dark-selection)]"
-                onClick={() => select(id)}>
+                onClick={() => { select(id); onTutorialAction?.('SELECT_STOCK'); }}>
                 <span className="truncate font-semibold">{label}</span>
                 <span className={'text-right font-semibold tabular-nums ' + movement(rate)}>{rate === null ? '–' : percent(rate)}</span>
                 <span className="truncate text-ui-caption" title={subtitle}>{subtitle}</span><span className="text-right tabular-nums">{won(latest)}</span>

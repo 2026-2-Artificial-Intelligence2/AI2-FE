@@ -211,8 +211,11 @@ export function updateOffice(context) {
 }
 
 let lastDraw;
+let officePaused = false;
+export function setOfficePaused(paused) { officePaused = Boolean(paused); }
+
 function draw(now) {
-  if (!latest) return;
+  if (!latest || officePaused) return;
   const dt = lastDraw === undefined ? 0 : Math.min(0.1, (now - lastDraw) / 1000);
   lastDraw = now;
   const {packet, beatStarted, meetingStarts, seatLabels, youLabel, roundSeconds} = latest;
@@ -305,6 +308,7 @@ export function mountOffice(element) {
   focus = false;
   monitorFrameDrawn = false;
   lastDraw = undefined;
+  officePaused = false;
   transition = { from: 0, to: 0, started: performance.now() };
   const furniture = init();
   renderer.setAnimationLoop(draw);

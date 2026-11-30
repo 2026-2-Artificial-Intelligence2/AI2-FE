@@ -31,6 +31,9 @@ function commandResponse(command) {
     case 'LEADERBOARD': return [verb, message => message.type === 'leaderboard'];
     case 'CREATE':
     case 'JOIN': return [verb, message => message.type === 'state'];
+    case 'TUTORIAL': return command === 'TUTORIAL'
+      ? ['SOLO', message => message.type === 'state' && message.room.startedAt]
+      : ['TUTORIAL', message => message.type === 'market' && Boolean(message.tutorial?.step)];
     case 'SOLO':
     case 'START': return [verb, message => message.type === 'state' && message.room.startedAt];
     case 'RESTART': return [verb, message => message.type === 'state' && !message.room.startedAt];
@@ -375,7 +378,9 @@ export function useGame() {
             popup = { number: message.newsNumber, headline: message.headline, body: message.newsBody, kind: message.newsKind };
             send('NEWS HISTORY');
             clearTimeout(popupTimer);
-            popupTimer = setTimeout(() => setGame(game => ({ ...game, popup: null })), popup.body ? 15000 : 12000);
+            if (!message.tutorial?.step) {
+              popupTimer = setTimeout(() => setGame(game => ({ ...game, popup: null })), popup.body ? 15000 : 12000);
+            }
           }
         }
 

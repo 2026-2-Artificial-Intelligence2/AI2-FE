@@ -7,6 +7,11 @@
 @import "../features/results/results.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant desktop-notifications {
+  @media (width >= 40rem) and (hover: hover) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-ui-desktop: var(--desktop-bg);
@@ -219,4 +224,14 @@
 /* 업무 게이지에서 부장님 기분 때문에 막힌 부분(한도 밖) */
 .gauge-locked {
   background: repeating-linear-gradient(135deg, rgb(225 29 72 / 0.55) 0 3px, rgb(225 29 72 / 0.15) 3px 6px);
+}
+
+.tutorial-target {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
+  scroll-margin-block: 3rem;
+}
+
+#tutorial-dialog > header [aria-label="창 닫기"] {
+  display: none;
 }
