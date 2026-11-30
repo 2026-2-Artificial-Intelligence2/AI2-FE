@@ -54,13 +54,15 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const waivers = market.dance?.waivers ?? 0;
   const feeBps = waivers > 0 ? 0 : game.feeBps;
   const buy = side === 'BUY';
+  const recoveryLoan = desk?.balance.loanRepayWon > 0;
+  const blockedBuy = buy && recoveryLoan && game.stocks.some(stock => stock.id === symbol && stock.underlying);
   const cash = BigInt(desk?.balance.cashWon ?? 0);
   const locked = orders.filter(order => order.symbol === symbol && order.side === '매도')
     .reduce((sum, order) => sum + order.quantity, 0);
   const available = BigInt(Math.max(0, (market.holdings[symbol] ?? 0) - locked));
   const position = market.portfolio.positions[symbol];
   const limitOrder = mode === 'LIMIT', cashOrder = mode === 'AMOUNT' && buy;
-  const multiple = buy && !limitOrder && margin?.leverages.includes(leverage) ? leverage : 1;
+  const multiple = buy && !limitOrder && !recoveryLoan && margin?.leverages.includes(leverage) ? leverage : 1;
   const useAll = all && !limitOrder;
   const spendable = cash > 0n ? cash : 0n;
   const maxBuy = useAll && buy && !cashOrder
@@ -71,9 +73,10 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const value = useAll ? allValue : positive(cashOrder ? amount : quantity);
   const quote = estimate({ pool: market.pools[symbol], buy, mode, value, limit: positive(limit),
     feeBps, cash, available, leverage: multiple, position });
-  const error = quote.error ?? game.actionErrors['ORDER:' + symbol]?.message;
+  const error = blockedBuy ? '재기 대출을 받은 판에서는 이 종목을 매수할 수 없어요.'
+    : quote.error ?? game.actionErrors['ORDER:' + symbol]?.message;
   const expectedSide = market.tutorial?.step === 'SELL' ? 'SELL' : 'BUY';
-  const submitDisabled = !active || !connected || !desk || !quote.quantity || Boolean(quote.error) ||
+  const submitDisabled = !active || !connected || !desk || blockedBuy || !quote.quantity || Boolean(quote.error) ||
     (practice && side !== expectedSide);
 
   function selectSide(next) {
@@ -116,7 +119,7 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
               <option value="LIMIT">지정가</option>
             </select>
           </label>
-          {buy && !limitOrder && margin?.leverages.length > 0 && <label className="block min-w-0 text-xs font-semibold">매수 방식
+          {buy && !limitOrder && !recoveryLoan && margin?.leverages.length > 0 && <label className="block min-w-0 text-xs font-semibold">매수 방식
             <select className="field mt-1 w-full px-2" value={multiple} onChange={event => setLeverage(Number(event.target.value))}>
               <option value="1">현금</option>
               {margin.leverages.map(value => <option key={value} value={value}>신용 {value}배</option>)}

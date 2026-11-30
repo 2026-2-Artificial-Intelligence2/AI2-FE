@@ -48,6 +48,7 @@ function commandResponse(command) {
     // 건너뛰기 오류도 업무 창에 보여 준다.
     case 'SKIP': return ['WORK', message => message.type === 'work'];
     case 'MISSION': return ['WORK', message => message.type === 'work'];
+    case 'LOAN': return [verb, message => message.type === 'work' && message.desk.balance.loanRepayWon > 0];
     case 'LIMIT': return ['ORDER:' + symbol, message => message.type === 'orders' &&
       message.orders.some(order => order.symbol === symbol && order.limitWon === Number(price) &&
         order.quantity === Number(quantity) && order.side === (target === 'BUY' ? '매수' : '매도'))];
