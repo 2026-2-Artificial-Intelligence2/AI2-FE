@@ -1,15 +1,101 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { clock, number, won } from '../../shared/format.js';
 import { KeyHint } from '../../shared/ui/shortcuts.jsx';
-import { Icon, faBolt, faEnvelope, faFileSignature, faReceipt, faTable } from '../../shared/ui/icon.jsx';
+import { Icon, faEnvelope, faFileSignature, faReceipt, faTable, faUserTie } from '../../shared/ui/icon.jsx';
 
 const kinds = {
   sheet: { name: '매출 집계', icon: faTable },
   approval: { name: '전자결재', icon: faFileSignature },
   mail: { name: '메일 분류', icon: faEnvelope },
   receipt: { name: '영수증 정산', icon: faReceipt },
+  invoice: { name: '특명 · 세금계산서 대조', icon: faUserTie },
+  inventory: { name: '특명 · 재고 맞추기', icon: faUserTie },
+  travel: { name: '특명 · 해외 출장 정산', icon: faUserTie },
 };
-const amountKinds = new Set(['sheet', 'receipt']);
+const amountKinds = new Set(['sheet', 'receipt', 'inventory', 'travel']);
+
+function useAutoFocus(active) {
+  const input = useRef(null);
+  useEffect(() => {
+    if (active && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }, [active]);
+  return input;
+}
+
+function Rule({ children }) {
+  return <p className="border-b border-violet-100 bg-violet-50 px-4 py-3 text-sm text-violet-950 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100">
+    <b className="mr-2">특명 규정</b>{children}
+  </p>;
+}
+
+function AmountInput({ label, inputRef, answer, onAnswer, disabled }) {
+  return <label className="flex flex-wrap items-center justify-end gap-3 border-t border-ui-border px-4 py-3 text-sm font-semibold">
+    {label}
+    <input className="field w-full max-w-48 border-violet-300 dark:border-violet-700 text-right font-semibold"
+      id="answer" ref={inputRef} inputMode="numeric" autoComplete="off" value={answer} disabled={disabled}
+      onChange={event => onAnswer(event.target.value)} placeholder="숫자만" />
+  </label>;
+}
+
+function InvoiceTable({ title, rows }) {
+  return <table className="w-full border-collapse text-sm tabular-nums">
+    <caption className="px-3 py-2 text-left text-xs font-bold text-ui-secondary">{title}</caption>
+    <thead><tr className="border-y border-ui-border bg-ui-muted text-xs text-ui-caption">
+      <th className="px-3 py-1.5 text-left">품목</th><th className="px-3 py-1.5 text-right">수량</th><th className="px-3 py-1.5 text-right">단가</th>
+    </tr></thead>
+    <tbody>{rows.map((row, index) => <tr key={index} className="border-b border-ui-border">
+      <td className="px-3 py-1.5">{row.name}</td><td className="px-3 py-1.5 text-right">{number(row.quantity)}</td>
+      <td className="px-3 py-1.5 text-right">{won(row.priceWon)}</td>
+    </tr>)}</tbody>
+  </table>;
+}
+
+function Invoice({ data, ...controls }) {
+  return <>
+    <div className="overflow-hidden rounded-lg border border-violet-200 dark:border-violet-800">
+      <Rule>{data.rule}</Rule>
+      <div className="grid gap-2 p-2 md:grid-cols-2">
+        <InvoiceTable title={'발주서 · ' + data.vendor} rows={data.order} />
+        <InvoiceTable title={'세금계산서 · ' + data.vendor} rows={data.invoice} />
+      </div>
+    </div>
+    <Choices {...controls} legend="다른 품목" options={data.choices.map(name => ({ value: name, label: name }))} />
+  </>;
+}
+
+function Inventory({ data, answer, onAnswer, disabled, active }) {
+  const input = useAutoFocus(active);
+  return <div className="overflow-hidden rounded-lg border border-violet-200 dark:border-violet-800">
+    <Rule>{data.rule}</Rule>
+    <table className="w-full border-collapse text-sm tabular-nums">
+      <tbody>
+        <tr className="border-b border-ui-border bg-ui-subtle font-semibold"><td className="px-4 py-2">12월 1일 기초 재고 · {data.item}</td>
+          <td className="px-4 py-2 text-right">{number(data.opening)}개</td></tr>
+        {data.lines.map((line, index) => <tr key={index} className="border-b border-ui-border">
+          <td className="px-4 py-2">{line.day} · {line.kind}</td><td className="px-4 py-2 text-right">{number(line.amount)}개</td>
+        </tr>)}
+      </tbody>
+    </table>
+    <AmountInput label="12월 7일 마감 재고 (개)" inputRef={input} answer={answer} onAnswer={onAnswer} disabled={disabled} />
+  </div>;
+}
+
+function Travel({ data, answer, onAnswer, disabled, active }) {
+  const input = useAutoFocus(active);
+  return <div className="overflow-hidden rounded-lg border border-violet-200 dark:border-violet-800">
+    <Rule>{data.rule} <b className="ml-1">환율 {data.rate}</b></Rule>
+    <ul className="grid gap-2 p-4 sm:grid-cols-2">
+      {data.items.map((item, index) => <li key={index}
+        className="flex items-baseline justify-between gap-3 rounded-md border border-dashed border-ui-border bg-ui-subtle px-3 py-2 text-sm">
+        <span>{item.name}</span>
+        <b className="tabular-nums">{item.currency === 'USD' ? '$' + number(item.amount) : number(item.amount) + '엔'}</b>
+      </li>)}
+    </ul>
+    <AmountInput label="정산 합계 (원)" inputRef={input} answer={answer} onAnswer={onAnswer} disabled={disabled} />
+  </div>;
+}
 
 function Sheet({ data, answer, onAnswer, disabled, active }) {
   const input = useRef(null);
@@ -174,16 +260,24 @@ function WorkForm({ task, connected, lunch, active, workError, send }) {
     {kind === 'approval' && <Approval data={data} {...controls} />}
     {kind === 'mail' && <Mail data={data} {...controls} />}
     {kind === 'receipt' && <Receipt data={data} {...controls} active={active && !disabled} />}
+    {kind === 'invoice' && <Invoice data={data} {...controls} />}
+    {kind === 'inventory' && <Inventory data={data} {...controls} active={active && !disabled} />}
+    {kind === 'travel' && <Travel data={data} {...controls} active={active && !disabled} />}
     {!supported && <p className="text-sm text-ui-secondary">이 업무 유형을 표시할 수 없습니다.</p>}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pt-4">
       <p className="min-h-5 text-sm text-rose-700 dark:text-rose-300" role="status">{error}</p>
       <button type="button" onClick={skip} disabled={disabled}
-        aria-label={skipArmed ? '건너뛰기 확인: 한 번 더 누르면 수당 없이 넘어가고 업무 게이지가 15 올라요' : '건너뛰기'}
-        title="수당 없이 다음 업무로 넘어가요. 연속 정답이 끊기고 업무 게이지가 15 올라요(긴급 업무면 놓친 것으로 쳐요)."
+        aria-label={task.mission
+          ? (skipArmed ? '포기 확인: 한 번 더 누르면 감봉 1만 원, 업무 게이지 +25' : '특명 포기')
+          : (skipArmed ? '건너뛰기 확인: 한 번 더 누르면 수당 없이 넘어가고 업무 게이지가 15 올라요' : '건너뛰기')}
+        title={task.mission ? '특명 업무를 포기해요. 감봉 1만 원, 업무 게이지 +25.'
+          : '수당 없이 다음 업무로 넘어가요. 연속 정답이 끊기고 업무 게이지가 15 올라요(긴급 업무면 놓친 것으로 쳐요).'}
         className={'ml-auto rounded-lg border px-3 py-2 text-sm font-semibold ' + (skipArmed
           ? 'border-rose-400 bg-rose-50 text-rose-800 dark:border-rose-600 dark:bg-rose-950 dark:text-rose-200'
           : 'border-ui-border text-ui-secondary hover:bg-ui-subtle')}>
-        {skipArmed ? '한 번 더 누르면 건너뛰어요 (게이지 +15)' : '건너뛰기'}
+        {task.mission
+          ? (skipArmed ? '한 번 더 누르면 포기 (감봉 1만 원·게이지 +25)' : '포기하기')
+          : (skipArmed ? '한 번 더 누르면 건너뛰어요 (게이지 +15)' : '건너뛰기')}
       </button>
       <button type="submit" className="primary-action rounded-lg px-4 py-2 text-sm font-bold"
         disabled={disabled || !valid || !supported}>
@@ -196,10 +290,11 @@ function WorkForm({ task, connected, lunch, active, workError, send }) {
 
 export function Work({ game, visible, active, send, gauges, loanAction }) {
   const { desk, market, connected, workError, workCompletion } = game;
-  const { balance, task, rewardWon, baseRewardWon, streak = 0, wrongAnswers = 0, goalTasks = 0, goalBonusWon = 0 } = desk;
+  const { balance, task, rewardWon, baseRewardWon, streak = 0, wrongAnswers = 0, goals = [], wrongTasks = 0, skipped = 0,
+    tips = [] } = desk;
   const kind = kinds[task.kind ?? 'sheet'];
-  const urgentLeft = desk.urgentUntilSecond >= 0 && market ? Math.max(0, desk.urgentUntilSecond - market.second) : null;
-  const goalDone = goalTasks > 0 && balance.completedTasks >= goalTasks;
+  const urgent = desk.urgentUntilSecond >= 0;
+  const wrongPercent = balance.completedTasks ? Math.round(wrongTasks * 100 / balance.completedTasks) : 0;
   const lunch = market?.lunchStartsInSeconds <= 0 && market.lunchEndsInSeconds > 0;
 
   return <section id="work" hidden={!visible} aria-labelledby="work-title" className="panel @container overflow-hidden">
@@ -226,36 +321,48 @@ export function Work({ game, visible, active, send, gauges, loanAction }) {
             <span className="block text-xs font-normal text-ui-secondary">
               {streak >= 2 ? '다음 건 보너스 +' + won(Math.min(3, streak - 1) * 1000) : '3번째부터 보너스'}{streak >= 4 && ' · 어려운 업무'}
             </span></dd></div>
-          {goalTasks > 0 && <div><dt className="text-ui-secondary">오늘의 실적 목표</dt><dd className="mt-1 font-semibold">
-            {number(Math.min(balance.completedTasks, goalTasks))} / {number(goalTasks)}건
-            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-ui-track" aria-hidden="true">
-              <span className={'block h-full rounded-full ' + (goalDone ? 'bg-emerald-500' : 'bg-indigo-500')}
-                style={{ width: Math.min(100, balance.completedTasks * 100 / goalTasks) + '%' }} /></span>
-            <span className="mt-1 block text-xs font-normal text-ui-secondary">
-              {goalDone ? '달성! 퇴근 때 성과급 ' + won(goalBonusWon) : '채우면 퇴근 때 성과급 ' + won(goalBonusWon)}
-            </span></dd></div>}
         </dl>
+        {goals.length > 0 && <section className="mt-4" aria-labelledby="goal-title">
+          <h3 id="goal-title" className="text-sm font-bold">성과급 단계 <span className="font-normal text-ui-secondary">· 퇴근 때 채운 단계를 모두 받아요</span></h3>
+          <p className="mt-1 text-xs text-ui-secondary">지금 {number(balance.completedTasks)}건 · 틀린 업무 {wrongTasks}건({wrongPercent}%){skipped > 0 && ' · 건너뜀 ' + skipped}</p>
+          <ol className="mt-2 space-y-1.5">
+            {goals.map(goal => <li key={goal.name} className={'rounded-md border px-2.5 py-1.5 text-xs ' + (goal.met
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100'
+              : 'border-ui-border')}>
+              <span className="flex items-baseline justify-between gap-2 font-semibold">
+                <span>{goal.met ? '✓ ' : ''}{goal.name} · {goal.tasks}건</span><span className="tabular-nums">{won(goal.bonusWon)}</span>
+              </span>
+              {(goal.maxWrongPercent >= 0 || goal.flawless) && <span className="block text-ui-secondary">
+                {goal.maxWrongPercent >= 0 && '틀린 업무 ' + goal.maxWrongPercent + '% 이하'}
+                {goal.flawless && ' · 건너뛰기·긴급·특명 실패 없음'}
+              </span>}
+            </li>)}
+          </ol>
+        </section>}
+        {tips.length > 0 && <section className="mt-4" aria-labelledby="tip-title">
+          <h3 id="tip-title" className="text-sm font-bold">받은 기밀 정보</h3>
+          <ul className="mt-2 space-y-1.5 text-xs">{tips.map((tip, index) => <li key={index}
+            className="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-violet-950 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100">{tip}</li>)}</ul>
+        </section>}
       </aside>
       <div className="min-w-0 space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             {kind && <span aria-hidden="true" className="grid size-9 place-items-center rounded-lg bg-indigo-50 dark:bg-[var(--dark-selection)] text-base text-indigo-800 dark:text-indigo-200"><Icon icon={kind.icon} /></span>}
             <div><p className="text-xs text-ui-secondary">업무 {task.number} · {kind?.name ?? '업무'}
-              {task.hard && <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 font-semibold text-violet-900 dark:bg-violet-950 dark:text-violet-200">어려운 업무</span>}</p>
+              {task.hard && !task.mission && <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 font-semibold text-violet-900 dark:bg-violet-950 dark:text-violet-200">어려운 업무</span>}</p>
               <h3 className="mt-0.5 font-bold">{task.title ?? '매출 합계 입력'}</h3></div>
           </div>
           <p className="rounded-md bg-indigo-50 dark:bg-[var(--dark-selection)] px-2.5 py-1 text-xs font-semibold text-indigo-900 dark:text-indigo-200"
-            title={'기본 ' + won(baseRewardWon ?? rewardWon) + (wrongAnswers ? ' · 틀려서 절반' : '') + (urgentLeft !== null ? ' · 긴급 2배' : '')}>
-            완료 수당 {won(rewardWon)}{wrongAnswers > 0 && <span className="ml-1 text-rose-700 dark:text-rose-300">(틀려서 절반)</span>}
+            title={task.mission ? '특명 업무 성공 수당(기밀 정보도 받아요)'
+              : '기본 ' + won(baseRewardWon ?? rewardWon) + (wrongAnswers ? ' · 틀려서 절반' : '') + (urgent ? ' · 긴급 2배' : '')}>
+            {task.mission ? '성공 수당 ' : '완료 수당 '}{won(rewardWon)}{wrongAnswers > 0 && <span className="ml-1 text-rose-700 dark:text-rose-300">(틀려서 절반)</span>}
           </p>
         </div>
-        {urgentLeft !== null && <p role="status" className="flex items-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-900 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-100">
-          <Icon icon={faBolt} /> 긴급 업무 · {urgentLeft}초 안에 끝내면 수당 2배 (놓치면 업무 게이지 +15)
-        </p>}
         {lunch && <p role="status" className="rounded-lg bg-amber-50 dark:bg-amber-950 px-3 py-2 text-sm text-amber-950 dark:text-amber-100">
           점심시간 · {clock(market.lunchEndsInSeconds)} 뒤 업무를 제출할 수 있어요.
         </p>}
-        <WorkForm key={task.number} task={task} lunch={lunch} connected={connected} active={active} workError={workError} send={send} />
+        <WorkForm key={task.number + (task.mission ? '-mission' : '')} task={task} lunch={lunch} connected={connected} active={active} workError={workError} send={send} />
       </div>
     </div>
   </section>;
