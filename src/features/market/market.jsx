@@ -150,7 +150,7 @@ function NewsList({ news, name }) {
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Market({ visible, active, game, name, send, gauges, loanAction, theme, tutorial, onTutorialAction }) {
+export function Market({ visible, active, game, name, send, gauges, theme, tutorial, onTutorialAction }) {
   const [selected, setSelected] = useState('');
   const [sortBy, setSortBy] = useState('rate');
   const frame = useRef(null);
@@ -219,7 +219,6 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
                 </p>}
               </div>
             </div>
-            {loanAction}
             {gauges}
             <LatestPost posts={game.posts ?? []} now={market.second ?? 0}
               onOpen={() => {

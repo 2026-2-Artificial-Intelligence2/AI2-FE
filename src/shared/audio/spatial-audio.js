@@ -388,10 +388,6 @@ const synthesized = {
     bell(note(E5), { decay: 1.0, gain: 0.2 });
     bell(note(C5), { at: 0.35, decay: 1.6, gain: 0.2 });
   },
-  loan() {
-    for (let i = 0; i < 9; i++) burst({ at: i * 0.045 + between(0, 0.01), type: 'highpass', freq: between(2500, 4000), decay: 0.03, gain: 0.18 });
-    tone({ type: 'triangle', freq: 2093, at: 0.45, decay: 0.3, gain: 0.08 });
-  },
   /** 맑고 짧은 "톡" + 아주 작은 접점 소리. 매번 높이가 살짝 다르다. */
   click() {
     const pitch = between(0.96, 1.04);

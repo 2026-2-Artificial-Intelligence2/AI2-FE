@@ -55,7 +55,6 @@ function commandResponse(command) {
     case 'SELL': return ['ORDER:' + target, message => message.type === 'fill' && !message.limit && !message.forced &&
       message.symbol === target && message.side.endsWith(verb === 'SELL' ? '매도' : '매수')];
     case 'CANCEL': return [verb, message => message.type === 'orders' && !message.orders.some(order => order.id === Number(target))];
-    case 'LOAN': return [verb, message => message.type === 'work' && message.desk.balance.loanRepayWon > 0];
     // 방장이 게임 중이나 퇴근 뒤에 나가면 방이 닫히지 않고 같은 방 대기실로 돌아온다.
     case 'LEAVE': return [verb, message => message.type === 'closed' || (message.type === 'state' && !message.room.startedAt)];
     case 'CHAT': return [verb, (message, you) => message.type === 'chat' && message.message.from === you &&
@@ -123,7 +122,7 @@ function reduce(game, message, receivedAt) {
       };
     }
     case 'chart': return { ...game, candles: message.candles, candleSeconds: message.candleSeconds };
-    case 'catalog': return { ...game, posts: [], stocks: message.stocks, feeBps: message.feeBps, margin: message.margin, loan: message.loan, leak: message.leak };
+    case 'catalog': return { ...game, posts: [], stocks: message.stocks, feeBps: message.feeBps, margin: message.margin, leak: message.leak };
     case 'market': return {
       ...game, view: message.view, market: message, micLevels: message.micLevels ?? game.micLevels,
       candles: mergeCandles(game.candles, message.candles),
@@ -216,7 +215,7 @@ export function useGame() {
         setGame(game => ({ ...game, leaderboard: null, actionErrors: { ...game.actionErrors, LEADERBOARD: undefined } }));
       } else if (scope === 'LEADERBOARD_PAGE') {
         setGame(game => ({ ...game, leaderboardPage: null, actionErrors: { ...game.actionErrors, LEADERBOARD_PAGE: undefined } }));
-      } else if (scope !== 'WORK' && scope !== 'LOAN' && scope !== 'LEAVE' && scope !== 'CHAT') {
+      } else if (scope !== 'WORK' && scope !== 'LEAVE' && scope !== 'CHAT') {
         setGame(game => game.actionErrors[scope]
           ? { ...game, actionErrors: { ...game.actionErrors, [scope]: undefined } } : game);
       }
