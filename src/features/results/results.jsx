@@ -315,7 +315,9 @@ export function Results({ result, name, host, solo, connected, send, restartErro
           <dd className="mt-1 text-xl font-extrabold [overflow-wrap:anywhere]">{won(mine.workIncomeWon)}</dd>
           <dd className="mt-0.5 text-xs text-ui-secondary">업무 {number(mine.completedTasks)}건 완료</dd>
           {myWork && <dd className="mt-0.5 text-xs text-ui-secondary">
-            실적 목표 {number(myWork.goalTasks)}건 {myWork.goalBonusWon > 0 ? '달성 · 성과급 ' + won(myWork.goalBonusWon) : '미달'}
+            성과급 {(myWork.goals ?? []).filter(goal => goal.met).map(goal => goal.name).join('·') || '없음'}
+            {myWork.goalBonusWon > 0 && ' ' + won(myWork.goalBonusWon)}
+            {(myWork.missionsDone > 0 || myWork.missionsFailed > 0) && ' · 특명 ' + myWork.missionsDone + '/' + (myWork.missionsDone + myWork.missionsFailed)}
             {(myWork.urgentDone > 0 || myWork.urgentMissed > 0) && ' · 긴급 ' + myWork.urgentDone + '/' + (myWork.urgentDone + myWork.urgentMissed)}
             {myWork.skipped > 0 && ' · 건너뜀 ' + myWork.skipped + '건'}
           </dd>}

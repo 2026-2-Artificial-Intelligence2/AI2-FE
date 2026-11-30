@@ -24,6 +24,7 @@ import { Messenger } from '../features/messenger/messenger.jsx';
 import { Meeting } from '../features/meeting/meeting.jsx';
 import { Notifications } from './notifications.jsx';
 import { SiteFooter } from './site-footer.jsx';
+import { WorkAlerts } from '../features/work/work-alerts.jsx';
 import { OfficeViewport } from '../features/office/office-viewport.jsx';
 import { KeyHint, useShortcuts } from '../shared/ui/shortcuts.jsx';
 
@@ -336,6 +337,7 @@ export function App() {
         {maintenance && <div role="status" className="rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
           {maintenance}
         </div>}
+        {desk && !result && !tutorial && <WorkAlerts desk={desk} second={market?.second} connected={connected} send={send} />}
         {tutorial && !tutorial.paused && <TutorialHint tutorial={tutorial} officeReady={officeReady}
           connected={connected} onAction={() => tutorialAction(tutorial.step)} />}
         {computer && desktopShown && <Notifications game={game} inbox={inbox} toggleInbox={toggleInbox}
