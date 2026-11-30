@@ -317,6 +317,7 @@ export function Results({ result, name, host, solo, connected, send, restartErro
           {myWork && <dd className="mt-0.5 text-xs text-ui-secondary">
             실적 목표 {number(myWork.goalTasks)}건 {myWork.goalBonusWon > 0 ? '달성 · 성과급 ' + won(myWork.goalBonusWon) : '미달'}
             {(myWork.urgentDone > 0 || myWork.urgentMissed > 0) && ' · 긴급 ' + myWork.urgentDone + '/' + (myWork.urgentDone + myWork.urgentMissed)}
+            {myWork.skipped > 0 && ' · 건너뜀 ' + myWork.skipped + '건'}
           </dd>}
         </div>
       </dl>}

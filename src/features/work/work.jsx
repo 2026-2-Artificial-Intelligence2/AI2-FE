@@ -132,6 +132,13 @@ function Receipt({ data, answer, onAnswer, disabled, active }) {
 function WorkForm({ task, connected, lunch, active, workError, send }) {
   const [answer, setAnswer] = useState('');
   const [submission, setSubmission] = useState(null);
+  // 건너뛰기는 실수로 누르지 않게 한 번 더 눌러야 한다(3초 안에).
+  const [skipArmed, setSkipArmed] = useState(false);
+  useEffect(() => {
+    if (!skipArmed) return;
+    const timer = setTimeout(() => setSkipArmed(false), 3000);
+    return () => clearTimeout(timer);
+  }, [skipArmed]);
   const kind = task.kind ?? 'sheet';
   const data = task.data ?? {
     sheet: '매출 합계', unit: '원', rows: [{ name: 'A1', amount: task.a1 }, { name: 'A2', amount: task.a2 }],
@@ -154,6 +161,13 @@ function WorkForm({ task, connected, lunch, active, workError, send }) {
     if (send(['WORK', task.number, value].join(' '))) setSubmission({ error: workError });
   }
 
+  function skip() {
+    if (!active || disabled) return;
+    if (!skipArmed) return setSkipArmed(true);
+    setSkipArmed(false);
+    if (send(['SKIP', task.number].join(' '))) setSubmission({ error: workError });
+  }
+
   const controls = { answer, disabled, onAnswer: setAnswer };
   return <form id="answerForm" className="space-y-4" onSubmit={submit}>
     {kind === 'sheet' && <Sheet data={data} {...controls} active={active && !disabled} />}
@@ -163,7 +177,15 @@ function WorkForm({ task, connected, lunch, active, workError, send }) {
     {!supported && <p className="text-sm text-ui-secondary">이 업무 유형을 표시할 수 없습니다.</p>}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pt-4">
       <p className="min-h-5 text-sm text-rose-700 dark:text-rose-300" role="status">{error}</p>
-      <button type="submit" className="primary-action ml-auto rounded-lg px-4 py-2 text-sm font-bold"
+      <button type="button" onClick={skip} disabled={disabled}
+        aria-label={skipArmed ? '건너뛰기 확인: 한 번 더 누르면 수당 없이 넘어가고 업무 게이지가 15 올라요' : '건너뛰기'}
+        title="수당 없이 다음 업무로 넘어가요. 연속 정답이 끊기고 업무 게이지가 15 올라요(긴급 업무면 놓친 것으로 쳐요)."
+        className={'ml-auto rounded-lg border px-3 py-2 text-sm font-semibold ' + (skipArmed
+          ? 'border-rose-400 bg-rose-50 text-rose-800 dark:border-rose-600 dark:bg-rose-950 dark:text-rose-200'
+          : 'border-ui-border text-ui-secondary hover:bg-ui-subtle')}>
+        {skipArmed ? '한 번 더 누르면 건너뛰어요 (게이지 +15)' : '건너뛰기'}
+      </button>
+      <button type="submit" className="primary-action rounded-lg px-4 py-2 text-sm font-bold"
         disabled={disabled || !valid || !supported}>
         {pending ? '확인 중…' : kind === 'mail' ? '폴더로 이동' : '업무 제출'}
         {amountKinds.has(kind) && !pending && <KeyHint>Enter</KeyHint>}
@@ -185,7 +207,9 @@ export function Work({ game, visible, active, send, gauges, loanAction }) {
       <div className="min-w-0">
         <h2 id="work-title" className="text-lg font-bold">사내 업무</h2>
         <p id="work-paid-reward" role="status" className="text-sm font-medium text-indigo-800 dark:text-indigo-200">
-          {workCompletion && '직전 업무 완료 · ' + won(workCompletion.rewardWon) + ' 지급'}
+          {workCompletion && (workCompletion.skipped
+            ? '직전 업무 건너뜀 · 수당 없음, 업무 게이지 +15'
+            : '직전 업무 완료 · ' + won(workCompletion.rewardWon) + ' 지급')}
         </p>
       </div>
       {visible && loanAction}
