@@ -39,6 +39,8 @@ function commandResponse(command) {
     case 'RESTART': return [verb, message => message.type === 'state' && !message.room.startedAt];
     case 'LENGTH': return [verb, message => message.type === 'state' && message.sessionSeconds === Number(target) * 60];
     case 'WORK': return [verb, message => message.type === 'work' && message.desk.task.number >= Number(target)];
+    // 건너뛰기 오류도 업무 창에 보여 준다.
+    case 'SKIP': return ['WORK', message => message.type === 'work' && message.desk.task.number > Number(target)];
     case 'LIMIT': return ['ORDER:' + symbol, message => message.type === 'orders' &&
       message.orders.some(order => order.symbol === symbol && order.limitWon === Number(price) &&
         order.quantity === Number(quantity) && order.side === (target === 'BUY' ? '매수' : '매도'))];
@@ -127,7 +129,10 @@ function reduce(game, message, receivedAt) {
         ...game,
         desk: message.desk,
         workCompletion: advanced
-          ? { rewardWon: message.desk.balance.workIncomeWon - game.desk.balance.workIncomeWon }
+          ? {
+            rewardWon: message.desk.balance.workIncomeWon - game.desk.balance.workIncomeWon,
+            skipped: message.desk.balance.completedTasks === game.desk.balance.completedTasks,
+          }
           : game.workCompletion,
       };
     }

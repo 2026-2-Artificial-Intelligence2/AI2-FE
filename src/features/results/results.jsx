@@ -236,6 +236,7 @@ export function Results({ result, name, host, solo, connected, send, restartErro
   const viewed = standings.find(row => row.player === selected) ?? mine ?? standings[0];
   const winners = standings.filter(row => row.rank === 1);
   const myProfit = mine && profitOf(mine, startingCashWon);
+  const myWork = result.work?.[you];
   // 내 기록(이 기기): 퇴근할 때 한 번 남기고(다시 받은 결과면 같은 줄을 고친다), 명예의 전당에 올리면 표시한다.
   useEffect(() => {
     if (!mine || !recordId) return;
@@ -313,6 +314,11 @@ export function Results({ result, name, host, solo, connected, send, restartErro
           <dt className="text-sm text-ui-secondary">업무 수당</dt>
           <dd className="mt-1 text-xl font-extrabold [overflow-wrap:anywhere]">{won(mine.workIncomeWon)}</dd>
           <dd className="mt-0.5 text-xs text-ui-secondary">업무 {number(mine.completedTasks)}건 완료</dd>
+          {myWork && <dd className="mt-0.5 text-xs text-ui-secondary">
+            실적 목표 {number(myWork.goalTasks)}건 {myWork.goalBonusWon > 0 ? '달성 · 성과급 ' + won(myWork.goalBonusWon) : '미달'}
+            {(myWork.urgentDone > 0 || myWork.urgentMissed > 0) && ' · 긴급 ' + myWork.urgentDone + '/' + (myWork.urgentDone + myWork.urgentMissed)}
+            {myWork.skipped > 0 && ' · 건너뜀 ' + myWork.skipped + '건'}
+          </dd>}
         </div>
       </dl>}
       {result.share && <SharePanel share={result.share} minutes={minutes} defaultName={you} connected={connected} send={send} error={shareError} />}
