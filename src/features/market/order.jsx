@@ -131,14 +131,18 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
           <label className="block text-xs font-semibold" htmlFor={cashOrder ? 'order-amount' : 'quantity'}>
             {cashOrder ? '내 돈 기준 주문 금액 (원)' : '수량 (주)'}
           </label>
-          <div className="mt-1 flex items-stretch gap-1">
-            <input id={cashOrder ? 'order-amount' : 'quantity'} className="field min-w-0 flex-1 px-2" type="number" min="1" step="1" required readOnly={practice}
+          <div className="mt-1 flex flex-wrap items-stretch gap-1">
+            <input id={cashOrder ? 'order-amount' : 'quantity'} className="field min-w-16 flex-1 basis-16 px-2" type="number" min="1" step="1" required readOnly={practice}
               value={useAll ? String(value) : cashOrder ? amount : quantity}
               onChange={event => { setAll(false); (cashOrder ? setAmount : setQuantity)(event.target.value); }} />
-            {!cashOrder && !practice && <>
-              <button type="button" className="control shrink-0 px-1.5 text-xs" aria-label="수량 10주 줄이기" onClick={() => changeQuantity(-10n)}>−10</button>
-              <button type="button" className="control shrink-0 px-1.5 text-xs" aria-label="수량 10주 늘리기" onClick={() => changeQuantity(10n)}>+10</button>
-            </>}
+            {!cashOrder && <div className="flex shrink-0 gap-1" role="group" aria-label="수량 조절">
+              {[-10, 10].map(change => <button key={change} type="button"
+                className="control min-h-10 min-w-8 px-1.5 text-xs disabled:opacity-50"
+                aria-label={'수량 ' + Math.abs(change) + '주 ' + (change < 0 ? '줄이기' : '늘리기')}
+                disabled={practice} onClick={() => changeQuantity(BigInt(change))}>
+                {change < 0 ? '−10' : '+10'}
+              </button>)}
+            </div>}
             {!practice && <button type="button" className="control shrink-0 px-1.5 text-xs" aria-pressed={useAll} onClick={selectAll}
               disabled={buy ? cash <= 0n : available <= 0n}>{buy ? '전량 매수' : '전량 매도'}</button>}
           </div>

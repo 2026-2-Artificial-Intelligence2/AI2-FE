@@ -39,7 +39,7 @@ export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMes
       aria-labelledby="news-history-title">
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-ui-border bg-ui-muted px-4 py-2.5">
         <h2 id="news-history-title" className="font-bold">뉴스 알림함</h2>
-        <button type="button" className="control grid size-11 shrink-0 place-items-center p-0 text-xl leading-none" aria-label="뉴스 알림함 닫기"
+        <button type="button" className="control grid size-11 shrink-0 place-items-center p-0 text-xl leading-none desktop-notifications:size-8 desktop-notifications:text-base" aria-label="뉴스 알림함 닫기"
           onClick={toggleInbox}>×</button>
       </header>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-3">
@@ -58,10 +58,10 @@ export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMes
       </div>
     </section>}
     <div className="flex min-w-0 items-end justify-end gap-2 has-[#news]:w-full desktop-notifications:has-[#news]:w-auto">
-      {news && !inbox && <div id="news" role="status" className="notification-preview notification-preview--news relative min-w-0 flex-1 pr-14 desktop-notifications:w-[min(22rem,calc(100vw-5rem))] desktop-notifications:flex-none">
+      {news && !inbox && <div id="news" role="status" className="notification-preview notification-preview--news relative min-w-0 flex-1 pr-14 desktop-notifications:w-[min(22rem,calc(100vw-5rem))] desktop-notifications:flex-none desktop-notifications:pr-10">
         <b className="block text-sm">{newsLabel(news.kind)} · {news.headline}</b>
         {news.body && <p className="mt-1 max-h-28 overflow-y-auto text-sm text-ui-secondary [overflow-wrap:anywhere]">{news.body}</p>}
-        <button type="button" aria-label="뉴스 팝업 닫기" className="absolute top-1 right-1 grid size-11 place-items-center rounded-md text-xl leading-none text-ui-secondary hover:bg-ui-subtle"
+        <button type="button" aria-label="뉴스 팝업 닫기" className="absolute top-1 right-1 grid size-11 place-items-center rounded-md text-xl leading-none text-ui-secondary hover:bg-ui-subtle desktop-notifications:size-8 desktop-notifications:text-base"
           onClick={dismissNews}>×</button>
       </div>}
       <Bubble label="뉴스 알림함" hint="N" icon={faNewspaper} count={inbox ? 0 : count} expanded={inbox} onClick={toggleInbox} />

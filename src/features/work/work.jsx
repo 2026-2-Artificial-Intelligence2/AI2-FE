@@ -17,7 +17,7 @@ function Sheet({ data, answer, onAnswer, disabled, active }) {
     }
   }, [active]);
 
-  return <div className="overflow-x-auto rounded-lg border border-ui-border">
+  return <div id="work-sheet" className="overflow-x-auto rounded-lg border border-ui-border">
     <table className="w-full border-collapse text-sm tabular-nums">
       <caption className="bg-indigo-50 dark:bg-[var(--dark-selection)] px-4 py-3 text-left font-semibold text-indigo-950 dark:text-indigo-100">{data.sheet}</caption>
       <thead>
