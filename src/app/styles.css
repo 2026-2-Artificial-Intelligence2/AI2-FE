@@ -102,8 +102,28 @@
     gap: 0.75rem;
   }
 
-  .game-gauges {
+  .game-header-controls {
+    display: flex;
+    align-items: center;
     grid-column: 1 / -1;
+    min-inline-size: 0;
+    gap: 0.75rem;
+  }
+
+  .game-header-loans {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    max-inline-size: 45%;
+    gap: 0.5rem;
+  }
+
+  .game-header-loans:empty {
+    display: none;
+  }
+
+  .game-gauges {
+    flex: 1 1 auto;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -127,12 +147,12 @@
   }
 
   @container (min-width: 48rem) {
-    .game-section-header {
-      grid-template-columns: minmax(0, 1fr) auto auto;
+    .game-header-controls {
+      grid-column: 2;
     }
 
-    .game-gauges {
-      grid-column: 3;
+    .game-header-loans {
+      max-inline-size: none;
     }
 
     .game-gauges:has(.game-volume-meters) {

@@ -220,9 +220,9 @@ export function Market({ visible, active, game, name, send, gauges, theme, tutor
                 </p>}
               </div>
             </div>
-            {gauges}
-            <div className="flex flex-wrap items-center gap-2 empty:hidden">
-              <LoanControls game={game} active={visible && active} send={send} />
+            <div className="game-header-controls">
+              <div className="game-header-loans"><LoanControls game={game} active={visible && active} send={send} /></div>
+              {gauges}
             </div>
             <LatestPost posts={game.posts ?? []} now={market.second ?? 0}
               onOpen={() => {
