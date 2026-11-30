@@ -5,6 +5,9 @@ import { createSoundCues } from './game-sounds.js';
 import { deviceKey, readNickname, saveNickname } from '../shared/local-profile.js';
 
 const seatKey = 'officeStockSeat';
+/** 점검 공지를 본 적이 있는가(sessionStorage). 새로고침해도 이어서 "업데이트 끝" 알림을 줄 수 있게 한다. */
+const MAINTENANCE_SEEN = 'officeStockMaintenanceSeen';
+
 const initial = {
   stocks: [], candles: {}, orders: [], trades: [], history: [], chats: [], posts: [],
   status: '연결 중…', actionErrors: {}, account: null, accountNotice: '',
@@ -180,6 +183,8 @@ function reduce(game, message, receivedAt) {
 export function useGame() {
   // 서버 점검 공지(문구 또는 null). 방이 바뀌어도 남아야 해서 게임 상태와 따로 둔다.
   const [maintenance, setMaintenance] = useState(null);
+  // 점검 대기 중에 연결이 끊겼다가 점검 없이 다시 붙으면 "업데이트가 끝났어요"를 잠시 보여 준다.
+  const [updateFinished, setUpdateFinished] = useState(false);
   const [game, setGame] = useState(initial);
   const socket = useRef(null);
   const office = useRef(null);
@@ -275,13 +280,22 @@ export function useGame() {
         }
         if (message.type === 'hello') {
           requestIds.current = message.requestIds === true;
+          retries = 0;
           setMaintenance(message.maintenance ?? null);
+          if (message.maintenance) sessionStorage.setItem(MAINTENANCE_SEEN, '1');
+          else if (sessionStorage.getItem(MAINTENANCE_SEEN)) {
+            sessionStorage.removeItem(MAINTENANCE_SEEN);
+            setUpdateFinished(true);
+          }
           // 기기 열쇠: 서버가 받는다고 할 때만 보낸다. 서버에는 해시와 꼬리표(이름#1234)만 남는다.
           if (message.device === true) connection.send('DEVICE ' + deviceKey());
           return;
         }
         if (message.type === 'maintenance') {
           setMaintenance(message.message ?? null);
+          // 점검을 취소한 것(업데이트 없음)이면 표시를 지운다.
+          if (message.message) sessionStorage.setItem(MAINTENANCE_SEEN, '1');
+          else sessionStorage.removeItem(MAINTENANCE_SEEN);
           return;
         }
         if (message.type === 'ack') {
@@ -409,10 +423,12 @@ export function useGame() {
         requests.current.clear();
         legacyCommands.current = [];
         if (stopped) return;
-        const retry = savedSeat() && !replaced && retries < 30;
+        // 방에 자리가 있거나, 점검 공지를 본 뒤 끊겼으면(서버 업데이트) 다시 붙을 때까지 시도한다.
+        const updating = Boolean(sessionStorage.getItem(MAINTENANCE_SEEN));
+        const retry = (savedSeat() || updating) && !replaced && retries < 30;
         setGame(game => ({
           ...game, connected: false, popup: null, startingSolo: false,
-          status: retry ? '연결이 끊겼습니다. 다시 연결하는 중…'
+          status: retry ? (updating ? '서버를 업데이트하는 중이에요. 끝나면 바로 다시 연결해요…' : '연결이 끊겼습니다. 다시 연결하는 중…')
             : replaced ? game.status : '연결이 끊겼습니다. 새로고침해 다시 접속하세요.',
         }));
         if (retry) retryTimer = setTimeout(connect, Math.min(1000 * 2 ** retries++, 10000));
@@ -431,5 +447,12 @@ export function useGame() {
     };
   }, [send]);
 
-  return { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals, maintenance };
+  useEffect(() => {
+    if (!updateFinished) return;
+    const timer = setTimeout(() => setUpdateFinished(false), 15000);
+    return () => clearTimeout(timer);
+  }, [updateFinished]);
+
+  return { game, send, office, dismissNews, dismissRecoveryCode, voiceSignals, maintenance, updateFinished,
+    dismissUpdateFinished: () => setUpdateFinished(false) };
 }
