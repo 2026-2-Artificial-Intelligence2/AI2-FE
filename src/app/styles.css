@@ -232,6 +232,73 @@
   scroll-margin-block: 3rem;
 }
 
-#tutorial-dialog > header [aria-label="창 닫기"] {
-  display: none;
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--main-text);
+}
+
+.tutorial-overlay::backdrop { background: transparent; }
+.tutorial-overlay:has(.tutorial-spotlight[hidden])::backdrop { background: rgb(2 6 23 / .6); }
+
+.tutorial-spotlight {
+  position: absolute;
+  border: 2px solid #818cf8;
+  border-radius: .5rem;
+  box-shadow: 0 0 0 200vmax rgb(2 6 23 / .6);
+  pointer-events: none;
+}
+
+.tutorial-coach {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: min(23rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  box-shadow: 0 12px 30px rgb(2 6 23 / .28);
+}
+
+.tutorial-coach-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tutorial-coach[data-side]::before {
+  position: absolute;
+  width: .75rem;
+  height: .75rem;
+  border: solid var(--surface-border);
+  border-width: 1px 0 0 1px;
+  background: var(--surface-bg);
+  content: '';
+  pointer-events: none;
+}
+.tutorial-coach[data-side="below"]::before {
+  top: 0;
+  left: var(--tutorial-arrow);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.tutorial-coach[data-side="above"]::before {
+  bottom: 0;
+  left: var(--tutorial-arrow);
+  transform: translate(-50%, 50%) rotate(225deg);
+}
+.tutorial-coach[data-side="right"]::before {
+  top: var(--tutorial-arrow);
+  left: 0;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.tutorial-coach[data-side="left"]::before {
+  top: var(--tutorial-arrow);
+  right: 0;
+  transform: translate(50%, -50%) rotate(135deg);
 }

@@ -131,7 +131,7 @@ function Account({ game, name, active, send, onSelect, current, news, tutorialSt
       </table>
     </div>}
     {((tutorialStep === 'HOLDINGS' && tab === tabNames[0]) || (tutorialStep === 'TRADES' && tab === tabNames[2])) &&
-      <button type="button" className="control mt-3 min-h-11" disabled={!game.connected}
+      <button type="button" className="primary-action mt-3 min-h-11 rounded-lg px-4 text-sm font-bold disabled:opacity-50" disabled={!game.connected}
         onClick={() => onTutorialAction(tutorialStep)}>{tutorialStep === 'HOLDINGS' ? '보유 수량 확인 완료' : '손익 확인 완료'}</button>}
   </section>;
 }
