@@ -32,6 +32,8 @@ function commandResponse(command) {
     case 'SHARE': return [verb, message => message.type === 'shared'];
     case 'LOGOUT': return [verb, message => message.type === 'loggedOut'];
     case 'LEADERBOARD': return [verb, message => message.type === 'leaderboard'];
+    case 'LEADERBOARD_PAGE': return [verb, message => message.type === 'leaderboardPage'
+      && message.board.minutes === Number(target) && message.page === Number(symbol)];
     case 'CREATE':
     case 'JOIN': return [verb, message => message.type === 'state'];
     case 'TUTORIAL': return command === 'TUTORIAL'
@@ -98,6 +100,7 @@ function reduce(game, message, receivedAt) {
     case 'profileFailed': return { ...game, account: null, accountNotice: message.message };
     case 'loggedOut': return { ...game, account: null, accountNotice: '', records: null, recoveryCode: null };
     case 'leaderboard': return { ...game, leaderboard: message.boards, leaderboardMonth: message.month };
+    case 'leaderboardPage': return { ...game, leaderboardPage: message };
     // 혼자 하기 퇴근 화면에서 명예의 전당에 올렸다.
     case 'shared': return game.result?.share ? {
       ...game, result: { ...game.result, share: { ...game.result.share, shared: { name: message.name, tag: message.tag, rank: message.rank } } },
@@ -211,6 +214,8 @@ export function useGame() {
         setGame(game => ({ ...game, startingSolo: true, actionErrors: { ...game.actionErrors, SOLO: undefined } }));
       } else if (scope === 'LEADERBOARD') {
         setGame(game => ({ ...game, leaderboard: null, actionErrors: { ...game.actionErrors, LEADERBOARD: undefined } }));
+      } else if (scope === 'LEADERBOARD_PAGE') {
+        setGame(game => ({ ...game, leaderboardPage: null, actionErrors: { ...game.actionErrors, LEADERBOARD_PAGE: undefined } }));
       } else if (scope !== 'WORK' && scope !== 'LOAN' && scope !== 'LEAVE' && scope !== 'CHAT') {
         setGame(game => game.actionErrors[scope]
           ? { ...game, actionErrors: { ...game.actionErrors, [scope]: undefined } } : game);

@@ -366,7 +366,7 @@ export function App() {
           </div>}
         {(!room || startingSolo) && <Entry onGuide={() => setGuideOpen(true)} onTutorial={() => send('TUTORIAL')} connected={connected && !startingSolo} send={send} status={game.status}
           account={game.account} accountNotice={game.accountNotice} actionErrors={actionErrors} startingSolo={startingSolo}
-          leaderboard={game.leaderboard} leaderboardMonth={game.leaderboardMonth} />}
+          leaderboard={game.leaderboard} leaderboardMonth={game.leaderboardMonth} leaderboardPage={game.leaderboardPage} />}
         {inLobby && <Lobby key={'lobby-' + room.code + '-' + room.round} game={game} host={host} send={send}
           messenger={messenger} />}
         {desk && !result && <Work game={game} visible={desktopView === 'WORK'} active={desktopInteractive && view === 'WORK' && !messengerOpen} gauges={gauges} loanAction={loanAction} send={send} />}
