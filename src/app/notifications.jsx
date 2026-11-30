@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { clock, newsLabel } from '../shared/format.js';
 import { KeyHint } from '../shared/ui/shortcuts.jsx';
 import { Icon, faEnvelope, faNewspaper } from '../shared/ui/icon.jsx';
@@ -14,6 +14,15 @@ function Bubble({ label, hint, icon, count, expanded, onClick }) {
 
 export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMessenger, lastChat, lastNews, dismissNews, nearby, onConfirmNews }) {
   const [preview, setPreview] = useState(null);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const controls = useRef(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      setControlsVisible(entry.boundingClientRect.top >= (entry.rootBounds?.top ?? 8));
+    }, { rootMargin: '-8px 0px 0px', threshold: [0, 1] });
+    observer.observe(controls.current);
+    return () => observer.disconnect();
+  }, []);
   const solo = Boolean(game.room?.solo);
   const chat = game.chats.findLast(item => item.id > Math.max(lastChat, game.chatHistoryEnd ?? 0) &&
     item.from !== game.room?.youLabel);
@@ -33,20 +42,10 @@ export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMes
 
   return <aside className="contents desktop-notifications:flex desktop-notifications:fixed desktop-notifications:right-6 desktop-notifications:bottom-6 desktop-notifications:z-20 desktop-notifications:max-w-[calc(100vw-2rem)] desktop-notifications:flex-col desktop-notifications:gap-3"
     aria-label={solo ? "컴퓨터 알림" : "컴퓨터 알림과 메신저"}>
-    <div className="mb-4 flex flex-wrap items-end justify-end gap-2 desktop-notifications:contents">
-      <Bubble label="뉴스 알림함" hint="N" icon={faNewspaper} count={inbox ? 0 : count} expanded={inbox} onClick={toggleInbox} />
-      {!solo && <div className="flex min-w-0 items-end justify-end gap-2 has-[.notification-preview--chat]:w-full desktop-notifications:has-[.notification-preview--chat]:w-auto">
-        {preview && !messengerOpen && <button type="button" onClick={() => openMessenger(preview.to ? preview.from : 'ALL')}
-          className="notification-preview notification-preview--chat min-w-0 flex-1 desktop-notifications:w-[min(22rem,calc(100vw-5rem))] desktop-notifications:flex-none">
-          <b className="block text-xs text-ui-secondary">{preview.from} · {preview.to ? '귓속말' : '단체방'} <KeyHint>M</KeyHint></b>
-          <span className="mt-1 line-clamp-2 block text-sm [overflow-wrap:anywhere]">{preview.text}</span>
-        </button>}
-        <Bubble label="메신저" hint="M" icon={faEnvelope} count={messengerOpen ? 0 : messages} expanded={messengerOpen} onClick={openMessenger} />
-      </div>}
-    </div>
-    <div className="pointer-events-none sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 h-0 desktop-notifications:contents">
-      <div className="absolute inset-x-0 top-0 mx-auto flex max-w-md flex-col items-center gap-2 desktop-notifications:contents">
-        {nearby}
+    {nearby}
+    <div className="news-sticky-row pointer-events-none sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 h-0 desktop-notifications:contents"
+      data-controls-visible={controlsVisible} data-solo={solo}>
+      <div className="absolute inset-x-0 top-0 mx-auto flex max-w-md flex-col items-center desktop-notifications:contents">
         {inbox && <section id="news-history"
           className={'panel pointer-events-auto flex max-h-[min(33rem,50dvh)] w-full desktop-notifications:absolute desktop-notifications:right-0 desktop-notifications:max-h-[min(33rem,calc(100dvh-10rem))] desktop-notifications:w-[min(30rem,calc(100vw-2rem))] flex-col overflow-hidden shadow-xl ' +
             (solo ? 'desktop-notifications:bottom-16' : 'desktop-notifications:bottom-32')}
@@ -86,6 +85,17 @@ export function Notifications({ game, inbox, toggleInbox, messengerOpen, openMes
             onClick={dismissNews}>×</button>
         </div>}
       </div>
+    </div>
+    <div ref={controls} className="mb-4 flex flex-wrap items-end justify-end gap-2 desktop-notifications:contents">
+      <Bubble label="뉴스 알림함" hint="N" icon={faNewspaper} count={inbox ? 0 : count} expanded={inbox} onClick={toggleInbox} />
+      {!solo && <div className="flex min-w-0 items-end justify-end gap-2 has-[.notification-preview--chat]:w-full desktop-notifications:has-[.notification-preview--chat]:w-auto">
+        {preview && !messengerOpen && <button type="button" onClick={() => openMessenger(preview.to ? preview.from : 'ALL')}
+          className="notification-preview notification-preview--chat min-w-0 flex-1 desktop-notifications:w-[min(22rem,calc(100vw-5rem))] desktop-notifications:flex-none">
+          <b className="block text-xs text-ui-secondary">{preview.from} · {preview.to ? '귓속말' : '단체방'} <KeyHint>M</KeyHint></b>
+          <span className="mt-1 line-clamp-2 block text-sm [overflow-wrap:anywhere]">{preview.text}</span>
+        </button>}
+        <Bubble label="메신저" hint="M" icon={faEnvelope} count={messengerOpen ? 0 : messages} expanded={messengerOpen} onClick={openMessenger} />
+      </div>}
     </div>
   </aside>;
 }

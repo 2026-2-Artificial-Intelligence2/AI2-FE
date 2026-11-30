@@ -154,6 +154,51 @@
   button.notification-preview:hover { background: var(--preview-hover); }
 }
 
+@media (width < 40rem), (hover: none) {
+  .news-sticky-row[data-controls-visible="true"] > div {
+    max-width: none;
+    align-items: flex-start;
+  }
+
+  .news-sticky-row[data-controls-visible="true"] #news {
+    width: calc(100% - 7rem);
+    height: 3rem;
+    padding-block: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .news-sticky-row[data-controls-visible="true"][data-solo="true"] #news {
+    width: calc(100% - 3.5rem);
+  }
+
+  .news-sticky-row[data-controls-visible="true"] #news button:first-child,
+  .news-sticky-row[data-controls-visible="true"] #news p {
+    display: block;
+    min-height: 0;
+    margin-top: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .news-sticky-row[data-controls-visible="true"] #news button:first-child::after {
+    position: absolute;
+    inset: 0 3.5rem 0 0;
+    content: '';
+  }
+
+  .news-sticky-row[data-controls-visible="true"] #news [aria-label="뉴스 팝업 닫기"] {
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  .news-sticky-row[data-controls-visible="true"] #news-history {
+    margin-block-start: 3.5rem;
+  }
+}
+
 /* 부장님 발소리 표시(가까울 때만): 가까우면 노랑, 바로 근처면 빨강. */
 .boss-nearby { background: var(--color-ui-surface); color: var(--color-ui-text); border: 1px solid var(--color-ui-border); transition: background-color .3s, color .3s; }
 .boss-nearby-arrow { background: var(--color-ui-muted, #eee); }
