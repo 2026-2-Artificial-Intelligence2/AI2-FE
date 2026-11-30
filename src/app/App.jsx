@@ -329,7 +329,7 @@ export function App() {
             <span className="hidden items-center gap-2 sm:flex">{utilityButtons}</span>
           </div>}
         </header>
-        {tutorial && !tutorial.paused && <TutorialHint tutorial={tutorial} inbox={inbox} officeReady={officeReady}
+        {tutorial && !tutorial.paused && <TutorialHint tutorial={tutorial} officeReady={officeReady}
           connected={connected} onAction={() => tutorialAction(tutorial.step)} />}
         {computer && desktopShown && <Notifications game={game} inbox={inbox} toggleInbox={toggleInbox}
           messengerOpen={messengerOpen} openMessenger={openMessenger} lastChat={lastChat} lastNews={lastNews} dismissNews={dismissNews}

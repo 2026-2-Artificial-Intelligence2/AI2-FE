@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { signed, won } from '../../shared/format.js';
 import { TutorialOverlay } from './tutorial-overlay.jsx';
 
@@ -11,13 +11,27 @@ const lessons = {
   },
   OPEN_MARKET: {
     title: '수당 확인하고 주식 창 열기',
-    text: <><strong>업무 수당</strong>이 현금에 들어왔어요. 거래하지 않고 업무 수당만 모아도 <strong>순자산</strong>을 늘릴 수 있어요.</>,
+    details: [{
+      title: '지급된 업무 수당',
+      target: '#work-paid-reward',
+      text: <>이 금액이 방금 받은 <strong>업무 수당</strong>이에요. 근무 현황에서 누적 업무 수당과 사용 가능 현금도 확인할 수 있어요.</>,
+    }],
+    text: <>거래하지 않고 <strong>업무 수당</strong>만 모아도 <strong>순자산</strong>을 늘릴 수 있어요.</>,
     action: '주식으로를 눌러 주식 창을 여세요.',
     target: '#switchView',
   },
   SELECT_STOCK: {
-    title: '종목과 차트 읽기',
-    text: <><strong>종목</strong>은 거래할 회사예요. <strong>현재가</strong>는 지금 주식 1주의 가격이고, <strong>차트</strong>를 보면 그 가격이 시간에 따라 어떻게 변했는지 알 수 있어요.</>,
+    title: '거래할 종목 고르기',
+    details: [{
+      title: '지금 1주 가격',
+      target: '#market-current-price',
+      text: <><strong>현재가</strong>는 지금 이 종목의 1주 가격이에요.</>,
+    }, {
+      title: '가격이 변한 기록',
+      target: '#market .market-chart',
+      text: <><strong>차트</strong>는 시간에 따라 주가가 어떻게 움직였는지 보여줘요. 찌라시와 속보가 뜬 뒤에는 현재가와 차트를 다시 확인해 보세요.</>,
+    }],
+    text: <><strong>종목</strong>은 거래할 회사를 뜻해요.</>,
     action: '종목 목록에서 강조된 회사를 누르세요.',
   },
   BUY: {
@@ -50,7 +64,12 @@ const lessons = {
   },
   WORK_AGAIN: {
     title: '업무 게이지 낮추기',
-    text: <>업무를 오래 미루면 게이지가 차고, <strong>한도</strong>에 닿으면 업무 창에 있어도 불려갈 수 있어요. <strong>업무를 한 건 내면 게이지가 내려가요</strong>.</>,
+    details: [{
+      title: '내 업무 게이지',
+      target: '#work [role="meter"][aria-label="내 업무 게이지"]',
+      text: <>업무를 오래 미루면 게이지가 차고, <strong>한도</strong>에 닿으면 업무 창에 있어도 불려갈 수 있어요.</>,
+    }],
+    text: <><strong>업무를 한 건 내면 게이지가 내려가요.</strong> 제출한 뒤 막대가 얼마나 달라졌는지 확인해 보세요.</>,
     action: '합계를 입력해 업무를 한 건 더 제출하세요.',
     target: '#work-sheet',
   },
@@ -106,15 +125,18 @@ export function useTutorialTarget(tutorial, desktopShown) {
 export function TutorialPrompt({ tutorial, connected, stockName, realizedWon, onContinue, onFinish }) {
   const lesson = lessons[tutorial.step];
   const done = tutorial.step === 'DONE';
-  return <TutorialOverlay title={lesson.title} selector={done ? undefined : selectorFor(tutorial.step)}>
+  const [detailIndex, setDetailIndex] = useState(0);
+  const detail = lesson.details?.[detailIndex];
+  return <TutorialOverlay title={detail?.title ?? lesson.title}
+    selector={done ? undefined : detail?.target ?? selectorFor(tutorial.step)}>
     <div className="tutorial-coach-body space-y-3 px-4 pb-3">
       <p className="text-xs font-semibold text-ui-secondary">
         {steps.indexOf(tutorial.step) + 1} / {steps.length} · 게임 시간 정지
       </p>
-      <p className="text-sm leading-relaxed">{lesson.text}</p>
-      {tutorial.step === 'SELECT_STOCK' && <p className="text-sm">연습 종목 <b>{stockName}</b></p>}
+      <p className="text-sm leading-relaxed">{detail?.text ?? lesson.text}</p>
+      {tutorial.step === 'SELECT_STOCK' && !detail && <p className="text-sm">연습 종목 <b>{stockName}</b></p>}
       {done && <p className="text-sm">이번 거래의 확정 손익 <b>{signed(realizedWon, won)}</b></p>}
-      {lesson.action && <p className="rounded-lg bg-ui-subtle p-3 text-base leading-snug font-bold">{lesson.action}</p>}
+      {!detail && lesson.action && <p className="rounded-lg bg-ui-subtle p-3 text-base leading-snug font-bold">{lesson.action}</p>}
       {!connected && <p role="status" className="text-sm text-ui-secondary">서버에 다시 연결하는 중이에요.</p>}
     </div>
     <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-ui-border px-4 py-3">
@@ -122,21 +144,20 @@ export function TutorialPrompt({ tutorial, connected, stockName, realizedWon, on
         {done ? '전체 도움말' : '연습 종료'}
       </button>
       <button type="button" className="primary-action min-h-11 rounded-lg px-4 text-sm font-bold" disabled={!connected}
-        onClick={done ? () => onFinish() : onContinue}>{done ? '시작 화면으로' : '확인'}</button>
+        onClick={done ? () => onFinish() : detail ? () => setDetailIndex(index => index + 1) : onContinue}>
+        {done ? '시작 화면으로' : detail ? '다음' : '확인'}
+      </button>
     </div>
   </TutorialOverlay>;
 }
 
-export function TutorialHint({ tutorial, inbox, officeReady, connected, onAction }) {
+export function TutorialHint({ tutorial, officeReady, connected, onAction }) {
   const lesson = lessons[tutorial.step];
-  const reading = tutorial.step === 'RUMOR' || tutorial.step === 'NEWS';
   const unavailable = tutorial.step === 'LOOK' && officeReady === false;
   return <section className="panel flex flex-wrap items-center gap-2 px-3 py-2 text-sm" aria-label="튜토리얼 진행 안내">
     <p className="min-w-0 flex-1">
       {unavailable ? '이 브라우저에서 3D 사무실을 열 수 없어요.' : lesson.action}
     </p>
-    {reading && tutorial.eventReady && <button type="button" className="primary-action hidden min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold disabled:opacity-50 desktop-notifications:inline-flex desktop-notifications:items-center"
-      disabled={!connected || !inbox} onClick={onAction}>내용 확인 완료</button>}
     {unavailable && <button type="button" className="primary-action min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold disabled:opacity-50"
       disabled={!connected} onClick={onAction}>다음 단계</button>}
   </section>;

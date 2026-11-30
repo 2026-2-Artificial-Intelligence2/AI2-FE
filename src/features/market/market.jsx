@@ -212,7 +212,7 @@ export function Market({ visible, active, game, name, send, gauges, loanAction, 
               <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1"><h2 className="text-lg font-bold">{name(symbol)}</h2>
                 <span className="text-xs font-semibold tracking-wide text-ui-caption">{subtitle}</span></div>
               <div className="flex flex-wrap items-baseline gap-x-3">
-                <p className="text-4xl font-extrabold tracking-tight tabular-nums">{won(price)}</p>
+                <p id="market-current-price" className="text-4xl font-extrabold tracking-tight tabular-nums">{won(price)}</p>
                 {change !== null && <p className={'text-sm font-semibold tabular-nums ' + movement(change)}>
                   {change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}{signed(change, won)} ({percent(rate)})
                   <span className="ml-2 font-normal whitespace-nowrap text-ui-caption">출근 시점 대비</span>

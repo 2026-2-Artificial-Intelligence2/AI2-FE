@@ -150,7 +150,7 @@ export function Work({ game, visible, active, send, gauges, loanAction }) {
     <header className="game-section-header border-b border-ui-border px-4 py-4 sm:px-6">
       <div className="min-w-0">
         <h2 id="work-title" className="text-lg font-bold">사내 업무</h2>
-        <p role="status" className="text-sm font-medium text-indigo-800 dark:text-indigo-200">
+        <p id="work-paid-reward" role="status" className="text-sm font-medium text-indigo-800 dark:text-indigo-200">
           {workCompletion && '직전 업무 완료 · ' + won(workCompletion.rewardWon) + ' 지급'}
         </p>
       </div>
