@@ -24,7 +24,7 @@ function GuideLink({ onClick, children }) {
   </button>;
 }
 
-export function Entry({ onGuide, onTutorial, connected, send, status, account, accountNotice, actionErrors, startingSolo, leaderboard, leaderboardMonth }) {
+export function Entry({ onGuide, onTutorial, connected, send, status, account, accountNotice, actionErrors, startingSolo, leaderboard, leaderboardMonth, leaderboardPage }) {
   const [mode, setMode] = useState('TEAM');
   const [minutes, setMinutes] = useState(10);
   const requested = useRef(false);
@@ -147,7 +147,8 @@ export function Entry({ onGuide, onTutorial, connected, send, status, account, a
 
       <LeaderboardPanel durations={soloMinutes} minutes={minutes} onMinutes={setMinutes} boards={leaderboard}
         month={leaderboardMonth} me={account?.name} connected={connected} error={actionErrors.LEADERBOARD?.message}
-        onRetry={() => send('LEADERBOARD')} />
+        onRetry={() => send('LEADERBOARD')} pageResult={leaderboardPage} pageError={actionErrors.LEADERBOARD_PAGE?.message}
+        onPage={page => send('LEADERBOARD_PAGE ' + minutes + ' ' + page)} />
     </div>
   );
 }
