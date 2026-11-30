@@ -9,6 +9,7 @@ import { LunchClock, LunchNotice } from './lunch-notice.jsx';
 import { Icon, faCircleQuestion, faClock } from '../shared/ui/icon.jsx';
 import { GuideDialog } from '../features/guide/guide-dialog.jsx';
 import { AnnouncementsDialog } from './announcements-dialog.jsx';
+import { useAnnouncementStatus } from './use-announcement-status.js';
 import { TutorialHint, TutorialPrompt, useTutorialTarget } from '../features/guide/tutorial.jsx';
 import { BossNearby } from './boss-nearby.jsx';
 import { GameGauges } from './game-gauges.jsx';
@@ -50,6 +51,12 @@ export function App() {
   const [lastChat, setLastChat] = useState(0);
   const [lastNews, setLastNews] = useState(0);
   const { connected, room, view, market, desk, result, actionErrors, startingSolo } = game;
+  const refreshAnnouncements = useCallback(() => send('ANNOUNCEMENTS'), [send]);
+  const announcementsError = actionErrors.ANNOUNCEMENTS?.message;
+  const hasUnreadAnnouncements = useAnnouncementStatus({
+    active: connected && (!room || startingSolo), open: announcementsOpen,
+    items: game.announcements, loading: game.announcementsLoading, error: announcementsError, refresh: refreshAnnouncements,
+  });
   const voice = useVoice({ game, send, signals: voiceSignals });
   // 개발 서버에서만: 마이크 대신 합성음 등으로 음성 대화를 시험할 때 콘솔에서 쓴다(window.officeVoice.join(stream)).
   useEffect(() => {
@@ -306,8 +313,16 @@ export function App() {
             {/* 방 안에서는 설정을 나가기 왼쪽에 둔다(자주 누르지 않으니 끝으로). */}
             {(!room || startingSolo) && <>
               {helpButton}
-              <button type="button" className={headerControl} aria-haspopup="dialog"
-                onClick={() => setAnnouncementsOpen(true)}>공지</button>
+              <button type="button" className={headerControl + ' relative'} aria-haspopup="dialog"
+                aria-label={hasUnreadAnnouncements ? '공지, 새 공지 있음' : undefined}
+                onClick={() => {
+                  refreshAnnouncements();
+                  setAnnouncementsOpen(true);
+                }}>
+                공지
+                {hasUnreadAnnouncements && <span aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-rose-600 ring-2 ring-ui-surface" />}
+              </button>
               <SettingsPanel theme={theme} onToggleTheme={toggleTheme} />
             </>}
             {room && !solo && <VoicePanel voice={voice} connected={connected} serverError={actionErrors.VOICE?.message} />}
@@ -378,7 +393,8 @@ export function App() {
         {computer && desktopShown && !result && !tutorial && <LunchNotice market={market} />}
         {guideOpen && <GuideDialog onDismiss={() => setGuideOpen(false)} />}
         {announcementsOpen && <AnnouncementsDialog items={game.announcements} connected={connected}
-          error={actionErrors.ANNOUNCEMENTS?.message} send={send} onDismiss={() => setAnnouncementsOpen(false)} />}
+          loading={game.announcementsLoading} error={announcementsError} onRetry={refreshAnnouncements}
+          onDismiss={() => setAnnouncementsOpen(false)} />}
         {activeDialog === 'leave' && room && view !== 'MEETING' &&
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
         {footerVisible && <SiteFooter onGuide={() => setGuideOpen(true)} />}

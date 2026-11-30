@@ -100,7 +100,7 @@ function reduce(game, message, receivedAt) {
     case 'profileFailed': return { ...game, account: null, accountNotice: message.message };
     case 'loggedOut': return { ...game, account: null, accountNotice: '', records: null, recoveryCode: null };
     case 'leaderboard': return { ...game, leaderboard: message.boards, leaderboardMonth: message.month };
-    case 'announcements': return { ...game, announcements: message.items };
+    case 'announcements': return { ...game, announcements: message.items, announcementsLoading: false };
     case 'leaderboardPage': return { ...game, leaderboardPage: message };
     // 혼자 하기 퇴근 화면에서 명예의 전당에 올렸다.
     case 'shared': return game.result?.share ? {
@@ -169,6 +169,7 @@ function reduce(game, message, receivedAt) {
       ...game,
       lastViewError: message.scope === 'VIEW' ? message : game.lastViewError,
       startingSolo: message.scope === 'SOLO' ? false : game.startingSolo,
+      announcementsLoading: message.scope === 'ANNOUNCEMENTS' ? false : game.announcementsLoading,
       actionErrors: { ...game.actionErrors, [message.scope]: message },
     };
     case 'notice': return { ...game, notice: message };
@@ -218,7 +219,7 @@ export function useGame() {
       } else if (scope === 'LEADERBOARD_PAGE') {
         setGame(game => ({ ...game, leaderboardPage: null, actionErrors: { ...game.actionErrors, LEADERBOARD_PAGE: undefined } }));
       } else if (scope === 'ANNOUNCEMENTS') {
-        setGame(game => ({ ...game, announcements: null, actionErrors: { ...game.actionErrors, ANNOUNCEMENTS: undefined } }));
+        setGame(game => ({ ...game, announcementsLoading: true, actionErrors: { ...game.actionErrors, ANNOUNCEMENTS: undefined } }));
       } else if (scope !== 'WORK' && scope !== 'LEAVE' && scope !== 'CHAT') {
         setGame(game => game.actionErrors[scope]
           ? { ...game, actionErrors: { ...game.actionErrors, [scope]: undefined } } : game);
@@ -435,7 +436,7 @@ export function useGame() {
         const updating = Boolean(sessionStorage.getItem(MAINTENANCE_SEEN));
         const retry = (savedSeat() || updating) && !replaced && retries < 30;
         setGame(game => ({
-          ...game, connected: false, popup: null, startingSolo: false,
+          ...game, connected: false, popup: null, startingSolo: false, announcementsLoading: false,
           status: retry ? (updating ? '서버를 업데이트하는 중이에요. 끝나면 바로 다시 연결해요…' : '연결이 끊겼습니다. 다시 연결하는 중…')
             : replaced ? game.status : '연결이 끊겼습니다. 새로고침해 다시 접속하세요.',
         }));
