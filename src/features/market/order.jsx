@@ -43,7 +43,7 @@ function estimate({ pool, buy, mode, value, limit, feeBps, cash, available, leve
   return { quantity, total, feeWon, own, repaid, error: buy && own > cash ? '주문 가능 현금이 부족합니다.' : null };
 }
 
-export function Order({ game, symbol, mode, setMode, limit, setLimit, name, active, send }) {
+export function Order({ game, symbol, mode, setMode, limit, setLimit, name, active, send, practice = false }) {
   const [side, setSide] = useState('BUY');
   const [quantity, setQuantity] = useState('1');
   const [amount, setAmount] = useState('');
@@ -72,7 +72,9 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
   const quote = estimate({ pool: market.pools[symbol], buy, mode, value, limit: positive(limit),
     feeBps, cash, available, leverage: multiple, position });
   const error = quote.error ?? game.actionErrors['ORDER:' + symbol]?.message;
-  const submitDisabled = !active || !connected || !desk || !quote.quantity || Boolean(quote.error);
+  const expectedSide = market.tutorial?.step === 'SELL' ? 'SELL' : 'BUY';
+  const submitDisabled = !active || !connected || !desk || !quote.quantity || Boolean(quote.error) ||
+    (practice && side !== expectedSide);
 
   function selectSide(next) {
     setSide(next);
@@ -107,7 +109,7 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
         <button type="button" className="sell" aria-pressed={!buy} aria-keyshortcuts="S" onClick={() => selectSide('SELL')}>매도 <KeyHint>S</KeyHint></button>
       </div>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-0.5 pb-2 pt-0.5">
-        <div className="grid grid-cols-2 gap-2">
+        {!practice && <div className="grid grid-cols-2 gap-2">
           <label className="block min-w-0 text-xs font-semibold">주문 유형
             <select className="field mt-1 w-full px-2" value={mode} onChange={event => { setAll(false); setMode(event.target.value); }}>
               <option value="MARKET">수량 시장가</option>{buy && <option value="AMOUNT">금액 시장가</option>}
@@ -124,21 +126,21 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
             <input id="limit" className="field mt-1 w-full px-2" type="number" min="1" step="1" required value={limit}
               onChange={event => setLimit(event.target.value)} />
           </label>}
-        </div>
+        </div>}
         <div>
           <label className="block text-xs font-semibold" htmlFor={cashOrder ? 'order-amount' : 'quantity'}>
             {cashOrder ? '내 돈 기준 주문 금액 (원)' : '수량 (주)'}
           </label>
           <div className="mt-1 flex items-stretch gap-1">
-            <input id={cashOrder ? 'order-amount' : 'quantity'} className="field min-w-0 flex-1 px-2" type="number" min="1" step="1" required
+            <input id={cashOrder ? 'order-amount' : 'quantity'} className="field min-w-0 flex-1 px-2" type="number" min="1" step="1" required readOnly={practice}
               value={useAll ? String(value) : cashOrder ? amount : quantity}
               onChange={event => { setAll(false); (cashOrder ? setAmount : setQuantity)(event.target.value); }} />
-            {!cashOrder && <>
+            {!cashOrder && !practice && <>
               <button type="button" className="control shrink-0 px-1.5 text-xs" aria-label="수량 10주 줄이기" onClick={() => changeQuantity(-10n)}>−10</button>
               <button type="button" className="control shrink-0 px-1.5 text-xs" aria-label="수량 10주 늘리기" onClick={() => changeQuantity(10n)}>+10</button>
             </>}
-            <button type="button" className="control shrink-0 px-1.5 text-xs" aria-pressed={useAll} onClick={selectAll}
-              disabled={buy ? cash <= 0n : available <= 0n}>{buy ? '전량 매수' : '전량 매도'}</button>
+            {!practice && <button type="button" className="control shrink-0 px-1.5 text-xs" aria-pressed={useAll} onClick={selectAll}
+              disabled={buy ? cash <= 0n : available <= 0n}>{buy ? '전량 매수' : '전량 매도'}</button>}
           </div>
         </div>
         <dl className="space-y-2 border-t border-ui-border pt-3 text-sm tabular-nums">
@@ -174,7 +176,7 @@ export function Order({ game, symbol, mode, setMode, limit, setLimit, name, acti
       <button className={`w-full shrink-0 rounded-lg px-3 py-2.5 font-bold text-white ${buy
         ? 'bg-rose-700 dark:bg-ui-desktop dark:text-[var(--dark-up)] dark:ring-1 dark:ring-inset dark:ring-ui-input dark:hover:ring-[var(--dark-up)]'
         : 'bg-blue-700 dark:bg-ui-desktop dark:text-[var(--dark-down)] dark:ring-1 dark:ring-inset dark:ring-ui-input dark:hover:ring-[var(--dark-down)]'}`}
-        type="submit" disabled={submitDisabled}>{buy ? '매수 주문' : '매도 주문'}</button>
+        type="submit" data-tutorial-target={buy ? 'BUY' : 'SELL'} disabled={submitDisabled}>{buy ? '매수 주문' : '매도 주문'}</button>
     </form>
   </section>;
 }

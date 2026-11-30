@@ -32,12 +32,12 @@ function DanceHud({ dance, glance, onDance }) {
   </>;
 }
 
-export function OfficeViewport({ office, market, players, micLevels, focused, looking, onReady, onReturn, onDance }) {
+export function OfficeViewport({ office, market, players, micLevels, focused, looking, paused, onReady, onReturn, onDance }) {
   const canvas = useRef(null);
   const scene = useRef(null);
   const pointer = useRef(null);
   const settings = useRef(null);
-  settings.current = { focused, players, micLevels };
+  settings.current = { focused, players, micLevels, paused };
 
   useEffect(() => {
     let closed = false;
@@ -50,6 +50,7 @@ export function OfficeViewport({ office, market, players, micLevels, focused, lo
       release = renderer.mountOffice(canvas.current);
       scene.current = renderer;
       renderer.setOfficeFocus(settings.current.focused);
+      renderer.setOfficePaused(settings.current.paused);
       onReady(true);
     }).catch(() => {
       if (!closed) onReady(false);
@@ -74,6 +75,10 @@ export function OfficeViewport({ office, market, players, micLevels, focused, lo
     scene.current?.setOfficeFocus(focused);
   }, [focused]);
 
+  useEffect(() => {
+    scene.current?.setOfficePaused(paused);
+  }, [paused]);
+
   return <section id="office" data-looking={looking} className="office-viewport" aria-label="3D 사무실">
     <canvas ref={canvas} id="officeCanvas" aria-label="좌석에서 본 사무실"
       onPointerDown={event => {
@@ -94,7 +99,7 @@ export function OfficeViewport({ office, market, players, micLevels, focused, lo
       <span className="rounded-full bg-slate-950/60 px-3 py-1 text-white backdrop-blur-sm">
         <span className="touch-hidden">드래그해서</span><span className="touch-only">끌어서</span> 둘러보기
       </span>
-      <DanceHud dance={market?.dance} glance={market?.boss?.glance} onDance={onDance} />
+      {onDance && <DanceHud dance={market?.dance} glance={market?.boss?.glance} onDance={onDance} />}
       <button id="back" className="control text-ui-text" type="button" onClick={onReturn}>모니터 보기 <KeyHint>Q</KeyHint></button>
     </footer>}
   </section>;

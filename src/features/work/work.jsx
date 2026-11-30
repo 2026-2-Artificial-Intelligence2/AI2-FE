@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { clock, number, won } from '../../shared/format.js';
 import { KeyHint } from '../../shared/ui/shortcuts.jsx';
 import { Icon, faEnvelope, faFileSignature, faTable } from '../../shared/ui/icon.jsx';
@@ -10,6 +10,13 @@ const kinds = {
 };
 
 function Sheet({ data, answer, onAnswer, disabled, active }) {
+  const input = useRef(null);
+  useEffect(() => {
+    if (active && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }, [active]);
+
   return <div className="overflow-x-auto rounded-lg border border-ui-border">
     <table className="w-full border-collapse text-sm tabular-nums">
       <caption className="bg-indigo-50 dark:bg-[var(--dark-selection)] px-4 py-3 text-left font-semibold text-indigo-950 dark:text-indigo-100">{data.sheet}</caption>
@@ -34,7 +41,7 @@ function Sheet({ data, answer, onAnswer, disabled, active }) {
           <th scope="row" className="px-4 py-2 text-left text-indigo-950 dark:text-indigo-100">합계</th>
           <td className="px-2 py-1.5 text-right">
             <input className="field w-full max-w-48 border-indigo-300 dark:border-indigo-700 text-right font-semibold" aria-label={'합계 ' + data.targetCell + ' (' + data.unit + ')'}
-              id="answer" autoFocus={active} inputMode="numeric" autoComplete="off" value={answer} disabled={disabled}
+              id="answer" ref={input} inputMode="numeric" autoComplete="off" value={answer} disabled={disabled}
               onChange={event => onAnswer(event.target.value)} placeholder={data.targetCell} />
           </td>
         </tr>

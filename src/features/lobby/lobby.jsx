@@ -24,7 +24,7 @@ function GuideLink({ onClick, children }) {
   </button>;
 }
 
-export function Entry({ onGuide, connected, send, status, account, accountNotice, actionErrors, startingSolo, leaderboard, leaderboardMonth }) {
+export function Entry({ onGuide, onTutorial, connected, send, status, account, accountNotice, actionErrors, startingSolo, leaderboard, leaderboardMonth }) {
   const [mode, setMode] = useState('TEAM');
   const [minutes, setMinutes] = useState(10);
   const requested = useRef(false);
@@ -50,7 +50,12 @@ export function Entry({ onGuide, connected, send, status, account, accountNotice
           <div>
             <h2 id='entry-title' className='text-3xl font-extrabold tracking-tight'>사무실 입장</h2>
             <p className='mt-2 text-sm leading-relaxed text-ui-secondary'>부장님 몰래 주식으로 퇴근 전까지 순자산을 불려요.</p>
-            {onGuide && <GuideLink onClick={onGuide}>처음이라면? 게임 방법 보기</GuideLink>}
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <button type="button" className="primary-action min-h-11 rounded-lg px-4 text-sm font-bold"
+                disabled={!connected} onClick={onTutorial}>{startingSolo ? '출근하는 중…' : '튜토리얼 시작'}</button>
+              {onGuide && <button type="button" className="control min-h-11 text-sm" onClick={onGuide}>전체 도움말</button>}
+            </div>
+            {mode !== 'SOLO' && actionErrors.SOLO && <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{actionErrors.SOLO.message}</p>}
             {status && <p id='status' role='status' className='mt-2 text-xs text-ui-secondary'>{status}</p>}
           </div>
 

@@ -8,6 +8,7 @@ import { BossLine } from './boss-line.jsx';
 import { LunchClock, LunchNotice } from './lunch-notice.jsx';
 import { Icon, faCircleQuestion, faClock } from '../shared/ui/icon.jsx';
 import { GuideDialog } from '../features/guide/guide-dialog.jsx';
+import { TutorialHint, TutorialPrompt, useTutorialTarget } from '../features/guide/tutorial.jsx';
 import { BossNearby } from './boss-nearby.jsx';
 import { GameGauges } from './game-gauges.jsx';
 import { enableSound, sfx } from '../shared/audio/spatial-audio.js';
@@ -81,7 +82,9 @@ export function App() {
   const desktopView = messaging || returning ? underMessenger : view;
   const officeActive = computer && Boolean(office.current);
   const desktopShown = !officeActive || officeReady === false || (!looking && monitorVisible);
-  const desktopInteractive = desktopShown && view !== 'MEETING';
+  const tutorial = market?.tutorial?.step ? market.tutorial : null;
+  const desktopInteractive = desktopShown && view !== 'MEETING' && !tutorial?.paused;
+  useTutorialTarget(tutorial, desktopShown);
   const showLoan = computer && game.loan && desk && !result;
   const closingSoon = market?.remainingSeconds <= 120;
   const host = room?.you === room?.room.hostId;
@@ -130,10 +133,11 @@ export function App() {
   }, [room, view, result]);
 
   function switchView() {
+    if (tutorial && !['OPEN_MARKET', 'BOSS', 'REOPEN_MARKET'].includes(tutorial.step)) return;
     enableSound();
     if (looking) {
-      setLooking(false);
-      if (view !== 'WORK') return;
+      returnToMonitor();
+      if (view !== 'WORK' || tutorial) return;
     }
     send('SWITCH');
   }
@@ -182,7 +186,7 @@ export function App() {
   useShortcuts(connected && (computer || outsideRound), {
     Tab: computer && (desktopInteractive || looking) ? switchView : undefined,
     // Q: 주변 보기를 켜고 끈다. 둘러보는 중에는 스페이스바를 누르고 있는 동안 춤(아래 useEffect).
-    KeyQ: seated && officeReady ? lookAround : undefined,
+    KeyQ: seated && officeReady && (!tutorial || tutorial.step === 'LOOK') ? lookAround : undefined,
     KeyM: !solo && ((seated && desktopInteractive) || canOpenMessengerPopup) ? openMessenger : undefined,
     KeyN: computer && desktopInteractive ? toggleInbox : undefined,
     Escape: looking ? returnToMonitor : inbox ? () => setInbox(false) : undefined,
@@ -233,16 +237,29 @@ export function App() {
   }, [looking, setDancing]);
 
   function lookAround() {
-    if (!officeReady) return;
+    if (!officeReady || (tutorial && (tutorial.paused || tutorial.step !== 'LOOK'))) return;
+    if (looking) {
+      returnToMonitor();
+      return;
+    }
     setMonitorVisible(false);
-    setLooking(value => !value);
+    setLooking(true);
+  }
+
+  function tutorialAction(step) {
+    if (tutorial?.step === step && !tutorial.paused) send('TUTORIAL ACTION ' + step);
   }
 
   function returnToMonitor() {
     setLooking(false);
+    if (looking) tutorialAction('LOOK');
   }
 
-  const loanAction = showLoan && <button type="button" className="control game-loan-action whitespace-nowrap"
+  function endTutorial(openGuide = false) {
+    if (send('LEAVE') && openGuide) setGuideOpen(true);
+  }
+
+  const loanAction = showLoan && !tutorial && <button type="button" className="control game-loan-action whitespace-nowrap"
     aria-haspopup="dialog" disabled={!connected} onClick={() => setActiveDialog('loan')}>
     {desk.balance.loanRepayWon > 0 ? '대출 내역' : '비상 대출'}
   </button>;
@@ -265,14 +282,17 @@ export function App() {
   return <>
     {officeActive && <OfficeViewport office={office} market={market} players={room.room.players}
       micLevels={connected ? game.micLevels : undefined}
-      looking={looking} focused={!looking} onReady={setOfficeReady} onReturn={returnToMonitor} onDance={setDancing} />}
+      looking={looking} focused={!looking} paused={Boolean(tutorial?.paused && desktopShown)} onReady={setOfficeReady}
+      onReturn={returnToMonitor} onDance={tutorial ? undefined : setDancing} />}
+    {looking && tutorial?.step === 'LOOK' && <p
+      className="pointer-events-none fixed top-4 left-1/2 z-30 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg bg-slate-900/90 px-3 py-2 text-center text-sm text-white">
+      화면을 끌어 둘러보고 모니터 보기로 돌아오세요.
+    </p>}
     {view === 'MEETING' && <Meeting key={game.meetingStarted + ':' + game.meetingCharacter}
       reason={game.meeting} startedAt={game.meetingStarted} character={game.meetingCharacter} />}
     <main inert={!desktopInteractive} data-monitor={desktopShown}
       className={(officeActive ? 'game-desktop ' : '') + 'min-h-screen'}>
-      <div className={'mx-auto max-w-[1520px] space-y-4 px-4 py-5 sm:px-7 ' +
-        // 휴대폰: 오른쪽 아래 알림·메신저 버튼과 뉴스 팝업이 맨 아래 입력칸을 가리지 않게 그만큼 더 내려 볼 수 있게 한다.
-        (computer && desktopShown && !result ? 'pb-44 sm:pb-5' : '')}>
+      <div className="mx-auto max-w-[1520px] space-y-4 px-4 py-5 sm:px-7">
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-ui-border pb-4 sm:flex sm:flex-wrap">
           <h1 className="text-lg font-extrabold tracking-tight">부장님 몰래</h1>
           {computer && desktopShown && !result && <BossLine boss={market?.boss} />}
@@ -296,38 +316,42 @@ export function App() {
               </b>
               {closingSoon && <span className="sr-only sm:not-sr-only">· 장 마감 임박</span>}
             </span>}
-            {market && !result && <LunchClock market={market} />}
+            {market && !result && !tutorial && <LunchClock market={market} />}
             {canOpenMessengerPopup && <button className={headerControl} disabled={!connected} aria-haspopup="dialog"
               aria-keyshortcuts="M" onClick={openMessenger}>메신저<span className="hidden sm:inline"><KeyHint>M</KeyHint></span></button>}
             {computer && <>
-              {seated && <button className={headerControl} id="look" disabled={!connected || !officeReady}
+              {seated && <button className={headerControl} id="look" disabled={!connected || !officeReady || Boolean(tutorial && tutorial.step !== 'LOOK')}
                 aria-keyshortcuts="Q" onClick={lookAround}>주변 보기<span className="hidden lg:inline"><KeyHint>Q</KeyHint></span></button>}
-              <button className={headerControl} id="switchView" disabled={!connected} aria-keyshortcuts="Tab" onClick={switchView}>
+              <button className={headerControl} id="switchView" disabled={!connected || Boolean(tutorial && !['OPEN_MARKET', 'BOSS', 'REOPEN_MARKET'].includes(tutorial.step))} aria-keyshortcuts="Tab" onClick={switchView}>
                 {view === 'WORK' ? '주식으로' : '업무로'}<span className="hidden lg:inline"><KeyHint>Tab</KeyHint></span>
               </button>
             </>}
             <span className="hidden items-center gap-2 sm:flex">{utilityButtons}</span>
           </div>}
         </header>
+        {tutorial && !tutorial.paused && <TutorialHint tutorial={tutorial} inbox={inbox} officeReady={officeReady}
+          connected={connected} onAction={() => tutorialAction(tutorial.step)} />}
+        {computer && desktopShown && <>
+          <BossNearby market={market} />
+          <Notifications game={game} inbox={inbox} toggleInbox={toggleInbox}
+            messengerOpen={messengerOpen} openMessenger={openMessenger} lastChat={lastChat} lastNews={lastNews} dismissNews={dismissNews} />
+        </>}
         {room && !startingSolo && !inLobby && (game.status || actionErrors.VIEW || actionErrors.GENERAL || (!activeDialog && game.notice)) &&
           <div role="status" className="panel px-4 py-3 text-sm text-ui-secondary">
             {game.status || actionErrors.VIEW?.message || actionErrors.GENERAL?.message || game.notice?.message}
           </div>}
-        {(!room || startingSolo) && <Entry onGuide={() => setGuideOpen(true)} connected={connected && !startingSolo} send={send} status={game.status}
+        {(!room || startingSolo) && <Entry onGuide={() => setGuideOpen(true)} onTutorial={() => send('TUTORIAL')} connected={connected && !startingSolo} send={send} status={game.status}
           account={game.account} accountNotice={game.accountNotice} actionErrors={actionErrors} startingSolo={startingSolo}
           leaderboard={game.leaderboard} leaderboardMonth={game.leaderboardMonth} />}
         {inLobby && <Lobby key={'lobby-' + room.code + '-' + room.round} game={game} host={host} send={send}
           messenger={messenger} />}
         {desk && !result && <Work game={game} visible={desktopView === 'WORK'} active={desktopInteractive && view === 'WORK' && !messengerOpen} gauges={gauges} loanAction={loanAction} send={send} />}
-        {market && !result && <Market visible={desktopView === 'MARKET'} active={desktopInteractive && !messengerOpen && view === 'MARKET'} game={game} name={name} gauges={gauges} loanAction={loanAction} theme={theme} send={send} />}
+        {market && !result && <Market visible={desktopView === 'MARKET'} active={desktopInteractive && !messengerOpen && view === 'MARKET'} game={game} name={name} gauges={gauges} loanAction={loanAction} theme={theme} send={send} tutorial={tutorial} onTutorialAction={tutorialAction} />}
         {result && <Results result={result} name={name} host={host} solo={solo} connected={connected} send={send}
           restartError={actionErrors.RESTART?.message} shareError={actionErrors.SHARE?.message}
           recordId={room ? room.code + '-' + room.round : null} minutes={room ? Math.round(room.sessionSeconds / 60) : null} />}
         {!inLobby && messenger}
-        {computer && desktopShown && <BossNearby market={market} />}
-        {computer && desktopShown && !result && <LunchNotice market={market} />}
-        {computer && desktopShown && <Notifications game={game} inbox={inbox} toggleInbox={toggleInbox}
-          messengerOpen={messengerOpen} openMessenger={openMessenger} lastChat={lastChat} lastNews={lastNews} dismissNews={dismissNews} />}
+        {computer && desktopShown && !result && !tutorial && <LunchNotice market={market} />}
         {activeDialog === 'loan' && showLoan &&
           <LoanDialog game={game} send={send} onDismiss={() => setActiveDialog(null)} />}
         {guideOpen && <GuideDialog onDismiss={() => setGuideOpen(false)} />}
@@ -335,5 +359,11 @@ export function App() {
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
       </div>
     </main>
+    {tutorial?.paused && desktopShown && <TutorialPrompt key={tutorial.step} tutorial={tutorial} connected={connected}
+      stockName={name(tutorial.symbol)} realizedWon={market.portfolio.realizedWon} onFinish={endTutorial}
+      onContinue={() => {
+        if (tutorial.step === 'BOSS') setInbox(false);
+        send('TUTORIAL CONTINUE ' + tutorial.step);
+      }} />}
   </>;
 }
