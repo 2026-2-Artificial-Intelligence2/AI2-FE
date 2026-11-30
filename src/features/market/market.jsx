@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { number, signed, won, clock, newsLabel } from '../../shared/format.js';
 import { PriceChart } from './price-chart.jsx';
 import { Order } from './order.jsx';
-import { RecoveryLoan } from '../work/recovery-loan.jsx';
+import { LoanControls } from '../work/loan-controls.jsx';
 import { Community, LatestPost } from './community.jsx';
 import { ResizeGrip, useWindowSize } from '../../shared/ui/window-resize.jsx';
 import { KeyHint, useShortcuts } from '../../shared/ui/shortcuts.jsx';
@@ -221,7 +221,9 @@ export function Market({ visible, active, game, name, send, gauges, theme, tutor
               </div>
             </div>
             {gauges}
-            <RecoveryLoan game={game} active={visible && active} send={send} />
+            <div className="flex flex-wrap items-center gap-2 empty:hidden">
+              <LoanControls game={game} active={visible && active} send={send} />
+            </div>
             <LatestPost posts={game.posts ?? []} now={market.second ?? 0}
               onOpen={() => {
                 setPostScope('all');

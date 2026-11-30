@@ -83,6 +83,7 @@ function SettlementDetails({ row, you, name, startingCashWon }) {
     ['보유 주식 청산가', row.stockValueWon],
   ];
   if (loan > 0) amounts.push(['대출 상환액', -loan]);
+  if (row.cashLoanRepayWon > 0) amounts.push(['일반 대출 상환액', -row.cashLoanRepayWon]);
   amounts.push(['신용 거래 빚', -margin]);
 
   return <section id="settlement-details" className="panel min-w-0 self-start p-5" aria-labelledby="settlement-title">

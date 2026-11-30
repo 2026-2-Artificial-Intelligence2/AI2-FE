@@ -49,6 +49,8 @@ function commandResponse(command) {
     case 'SKIP': return ['WORK', message => message.type === 'work'];
     case 'MISSION': return ['WORK', message => message.type === 'work'];
     case 'LOAN': return [verb, message => message.type === 'work' && message.desk.balance.loanRepayWon > 0];
+    case 'CASH_LOAN': return [verb, message => message.type === 'work' && message.desk.balance.cashLoanRepayWon > 0];
+    case 'REPAY_CASH_LOAN': return [verb, message => message.type === 'work' && message.desk.balance.cashLoanRepayWon === 0];
     case 'LIMIT': return ['ORDER:' + symbol, message => message.type === 'orders' &&
       message.orders.some(order => order.symbol === symbol && order.limitWon === Number(price) &&
         order.quantity === Number(quantity) && order.side === (target === 'BUY' ? '매수' : '매도'))];
