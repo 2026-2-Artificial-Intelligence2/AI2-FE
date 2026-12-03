@@ -25,6 +25,7 @@ import { Messenger } from '../features/messenger/messenger.jsx';
 import { Meeting } from '../features/meeting/meeting.jsx';
 import { Notifications } from './notifications.jsx';
 import { SiteFooter } from './site-footer.jsx';
+import { GameIntro } from './game-intro.jsx';
 import { useNewVersion } from './use-new-version.js';
 import { WorkAlerts } from '../features/work/work-alerts.jsx';
 import { OfficeViewport } from '../features/office/office-viewport.jsx';
@@ -397,6 +398,7 @@ export function App() {
           onDismiss={() => setAnnouncementsOpen(false)} />}
         {activeDialog === 'leave' && room && view !== 'MEETING' &&
           <LeaveDialog game={game} host={host} send={send} onDismiss={() => setActiveDialog(null)} />}
+        {!room && !startingSolo && <GameIntro />}
         {footerVisible && <SiteFooter onGuide={() => setGuideOpen(true)} />}
       </div>
     </main>
