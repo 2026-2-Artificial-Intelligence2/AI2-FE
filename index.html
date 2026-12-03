@@ -31,6 +31,52 @@
         <h2 id="entry-title" class="text-3xl font-extrabold tracking-tight">사무실 입장</h2>
         <p class="mt-2 text-sm leading-relaxed text-ui-secondary">부장님 몰래 주식을 사고팔아 퇴근 전까지 순자산을 늘려보세요. 친구들과 브라우저에서 함께 할 수 있어요.</p>
       </section>
+      <!-- 게임 소개: 첫 화면(src/app/game-intro.jsx)이 이 글을 그대로 보여 준다. 고칠 때는 여기만 고친다.
+           접어 두어도 글은 HTML에 그대로 있어 검색 로봇이 읽는다. -->
+      <section id="game-intro" aria-labelledby="intro-title" class="panel mx-auto mt-4 w-full max-w-[72rem] px-5 py-3 sm:px-8 sm:py-4">
+        <details class="group">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg [&::-webkit-details-marker]:hidden">
+            <h2 id="intro-title" class="text-xl font-extrabold tracking-tight">부장님 몰래는 어떤 게임인가요?</h2>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 shrink-0 text-ui-secondary group-open:rotate-180"><path d="m5 7.5 5 5 5-5"/></svg>
+          </summary>
+          <p class="mt-2 text-sm leading-relaxed break-keep text-ui-secondary">근무 시간에 부장님 눈을 피해 주식을 사고파는 온라인 주식 시뮬레이션 게임이에요. 무료이고, 설치나 가입 없이 컴퓨터와 휴대폰 브라우저에서 바로 할 수 있어요. 친구와 겨루거나 혼자 즐길 수 있어요.</p>
+          <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <h3 class="font-bold">업무하는 척, 주식하기</h3>
+              <p class="mt-1 text-sm leading-relaxed break-keep text-ui-secondary">엑셀 합계, 전자결재, 메일 분류 같은 업무를 끝내면 수당이 들어와요. 틈틈이 주식 창을 열어 수당과 출근 자금을 불려요.</p>
+            </div>
+            <div>
+              <h3 class="font-bold">다가오는 부장님</h3>
+              <p class="mt-1 text-sm leading-relaxed break-keep text-ui-secondary">3D 사무실을 순찰하는 부장님의 발소리에 귀를 기울이세요. 주식 창을 보다 걸리면 면담실로 불려 가요.</p>
+            </div>
+            <div>
+              <h3 class="font-bold">속보와 찌라시</h3>
+              <p class="mt-1 text-sm leading-relaxed break-keep text-ui-secondary">뉴스가 뜨면 주가가 움직여요. 속보 전에 도는 찌라시는 진짜일 수도, 가짜일 수도 있어요.</p>
+            </div>
+            <div>
+              <h3 class="font-bold">판마다 다른 시장</h3>
+              <p class="mt-1 text-sm leading-relaxed break-keep text-ui-secondary">지어낸 패러디 종목 중 12개가 판마다 새로 상장돼요. 차트와 호가를 보고 시장가·지정가로 사고팔고, 레버리지와 인버스도 노려 보세요.</p>
+            </div>
+            <div>
+              <h3 class="font-bold">친구와 함께, 목소리로</h3>
+              <p class="mt-1 text-sm leading-relaxed break-keep text-ui-secondary">초대 코드 하나로 2~4명이 같은 사무실에 모여요. 메신저와 음성 대화로 정보를 나누거나 속여 보세요.</p>
+            </div>
+            <div>
+              <h3 class="font-bold">혼자서는 명예의 전당</h3>
+              <p class="mt-1 text-sm leading-relaxed break-keep text-ui-secondary">5·10·15·20분 중 골라 혼자 출근할 수 있어요. 퇴근할 때 수익률을 이달의 명예의 전당에 올릴지 고를 수 있어요.</p>
+            </div>
+          </div>
+          <h2 class="mt-8 text-lg font-extrabold tracking-tight">게임 방법</h2>
+          <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed break-keep text-ui-secondary">
+            <li>가입 없이 닉네임만 정해요.</li>
+            <li>친구와 하려면 방을 만들어 초대 코드를 보내고, 혼자면 근무 시간을 골라 출근해요.</li>
+            <li>1천만 원으로 시작해요. 업무 창과 주식 창을 오가며 돈을 불려요.</li>
+            <li>부장님이 오기 전에 업무 창으로 돌아와요.</li>
+            <li>퇴근할 때 현금과 주식을 합하고 빚을 뺀 순자산이 가장 많은 사람이 이겨요.</li>
+          </ol>
+          <p class="mt-6 text-xs leading-relaxed break-keep text-ui-secondary">게임 속 돈, 종목, 회사, 뉴스는 모두 지어낸 것이며 실제 돈이나 금융상품, 실제 기업과 관계가 없어요.</p>
+        </details>
+      </section>
     </main>
   </div>
   <script type="module" src="/src/main.jsx"></script>
